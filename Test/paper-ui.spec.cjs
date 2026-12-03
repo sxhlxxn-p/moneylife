@@ -1293,3 +1293,14 @@ for (const width of [1440,390]) {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   });
 }
+
+test('배포 검사는 공개 저장 버튼과 팝업으로 저장하고 계산 결과를 다시 연다',async t=>{
+ const page=await pageFor(t);await navigate(page,'dashboard');
+ const storage=page.getByRole('button',{name:'저장·불러오기',exact:true});
+ await storage.click();await page.locator('#modal').getByRole('button',{name:'서버 계산·저장',exact:true}).click();
+ await page.waitForFunction(()=>!serverPlanBusy&&serverPlanId!==null&&!planSaves.get());
+ assert.equal(await page.locator('#overlay').isVisible(),false);
+ await storage.click();await page.locator('#modal').getByRole('button',{name:'계산 결과',exact:true}).click();
+ await page.locator('#runmonths tr').first().waitFor({state:'attached'});
+ assert.equal(await page.locator('#runmonths tr').count(),121);
+});

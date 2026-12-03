@@ -12,8 +12,13 @@ const assert = require("node:assert/strict");
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url);
     await page.getByRole("button", { name: "닫기", exact: true }).click();
-    await page.locator(".journey-drawer > summary").click();
+    const storage = page.getByRole("button", {
+      name: "저장·불러오기",
+      exact: true,
+    });
+    await storage.click();
     await page
+      .locator("#modal")
       .getByRole("button", { name: "서버 계산·저장", exact: true })
       .click();
     await page.waitForFunction(
@@ -23,7 +28,11 @@ const assert = require("node:assert/strict");
       (c) => c.name === "moneylife_guest",
     );
     assert.ok(cookie?.secure && cookie.httpOnly);
-    await page.getByRole("button", { name: "계산 결과", exact: true }).click();
+    await storage.click();
+    await page
+      .locator("#modal")
+      .getByRole("button", { name: "계산 결과", exact: true })
+      .click();
     await page.locator("#runmonths tr").first().waitFor({ state: "attached" });
     assert.equal(await page.locator("#runmonths tr").count(), 121);
     assert.deepEqual(errors, []);
