@@ -6,7 +6,7 @@ function installPaperExplanation(paper) {
       paper.node("h4", "이 결과는 어떻게 읽을까요?"),
       paper.node(
         "p",
-        "저장된 실행 결과의 숫자와 방향을 연결해 설명해요. 기본 해설은 외부 AI를 호출하지 않아요.",
+        "저장된 투자 결과로 수익과 손실의 이유를 살펴봐요. 기본 해설은 AI 연결 없이 볼 수 있어요.",
         "paper-caption",
       ),
     );
@@ -31,7 +31,7 @@ function installPaperExplanation(paper) {
             ? "AI 연결 설정 전이라 기본 계산 지표 해설을 표시했어요."
             : result.fallbackReason
               ? "AI 선택을 확인하지 못해 기본 계산 지표 해설로 표시했어요."
-              : "기본 계산 지표 해설 · LLM이 작성한 문장이 아닙니다.";
+              : "기본 계산 지표 해설 · 외부 AI를 사용하지 않고 계산 결과로 설명했어요.";
       }
     }
     async function explain(useAI) {

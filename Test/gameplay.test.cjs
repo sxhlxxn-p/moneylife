@@ -11,6 +11,7 @@ function game() {
       append(...items) { this.children.push(...items); },
       replaceChildren(...items) { this.children = items; },
       querySelector() { return element(); },
+      setAttribute(name, value) { this[name] = value; },
       toggleAttribute() {}, scrollIntoView() {}};
   }
   const context = vm.createContext({
@@ -103,7 +104,7 @@ test('선택 결과는 다음 달 반영을 설명하고 현재 자산을 변경
   const before = run('JSON.stringify(JourneyStore.snapshot())');
   run('showChoiceResult(simulate(), simulate([...JourneyStore.current.mods,{type:"once",v:300,m:13}]),12,true)');
   assert.equal(nodes.get('game-choice-result').hidden, false);
-  assert.match(nodes.get('game-choice-result').children[1].textContent, /-3,000,000원/);
+  assert.match(nodes.get('game-choice-result').children[2].children[1].children[1].textContent, /-3,000,000원/);
   assert.match(nodes.get('game-choice-result').children[1].textContent, /다음 달부터/);
   assert.equal(run('JSON.stringify(JourneyStore.snapshot())'), before);
 });

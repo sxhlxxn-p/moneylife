@@ -10,12 +10,17 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "Tab" && !$("overlay").classList.contains("hidden")) {
     const nodes = [
-      ...$("modal").querySelectorAll("button,input,select,textarea,a[href]"),
+      ...$("modal").querySelectorAll(
+        "button,input,select,textarea,a[href],summary,[tabindex]",
+      ),
     ].filter(
       (node) =>
         !node.disabled && node.getClientRects().length && node.tabIndex >= 0,
     );
-    if (event.shiftKey && document.activeElement === nodes[0]) {
+    if (!$("modal").contains(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? nodes.at(-1) : nodes[0])?.focus();
+    } else if (event.shiftKey && document.activeElement === nodes[0]) {
       event.preventDefault();
       nodes.at(-1)?.focus();
     } else if (!event.shiftKey && document.activeElement === nodes.at(-1)) {
@@ -137,22 +142,30 @@ $("ml-refresh-report").onclick = () => {
 $("ml-settings-form").onsubmit = (event) => {
   event.preventDefault();
   if (serverPlanBusy || JourneyStore.current.month >= 120) return;
-  if (
-    !$("ml-setting-saving").reportValidity() ||
-    !$("ml-setting-rate").reportValidity()
-  )
-    return;
   const value = mlParseWon($("ml-setting-saving").value),
     nextRate = Number($("ml-setting-rate").value);
-  if (
+  const savingInvalid =
+    $("ml-setting-saving").value.trim() === "" ||
     !Number.isSafeInteger(value) ||
     value < 0 ||
-    value > 10000000000 ||
+    value > 10000000000;
+  const rateInvalid =
+    $("ml-setting-rate").value.trim() === "" ||
     !Number.isFinite(nextRate) ||
     nextRate < 0 ||
-    nextRate > 8
-  ) {
-    toast("저축액과 금리를 확인해주세요.");
+    nextRate > 8;
+  mlSetFieldError(
+    "ml-setting-saving",
+    "ml-setting-saving-error",
+    savingInvalid ? "월 저축액은 0~100억 원 사이의 정수로 입력해주세요." : "",
+  );
+  mlSetFieldError(
+    "ml-setting-rate",
+    "ml-setting-rate-error",
+    rateInvalid ? "연 저축 금리는 0~8% 사이로 입력해주세요." : "",
+  );
+  if (savingInvalid || rateInvalid) {
+    $(savingInvalid ? "ml-setting-saving" : "ml-setting-rate").focus();
     return;
   }
   if (
@@ -196,4 +209,8 @@ async function startApplication() {
     $("start-error").textContent = error.message;
   }
 }
+new MutationObserver(syncDialogHeading).observe($("modal"), {
+  childList: true,
+  subtree: true,
+});
 startApplication();

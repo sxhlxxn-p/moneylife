@@ -1,5 +1,5 @@
 function renderAIChangeDetails(host, details) {
-  const won = (value) => value.toLocaleString("ko-KR") + "원";
+  const won = (value) => mlFormatKoreanWon(value);
   const date = (value) =>
     value.slice(0, 4) + "년 " + Number(value.slice(5)) + "월";
   for (const detail of details) {
@@ -40,7 +40,10 @@ function renderAIComparison(host, comparison, months) {
         ? "시작 시점 달성"
         : value + "개월차";
   const signed = (value, unit) =>
-    (value > 0 ? "+" : "") + value.toLocaleString("ko-KR") + unit;
+    (value > 0 ? "+" : "") +
+    (unit === "원"
+      ? mlFormatKoreanWon(value)
+      : value.toLocaleString("ko-KR") + unit);
   const caption = document.createElement("p");
   caption.className = "ai-comparison-caption";
   caption.textContent =
@@ -65,6 +68,15 @@ function renderAIComparison(host, comparison, months) {
     const value = document.createElement("dd");
     term.textContent = label;
     value.textContent = text;
+    const change =
+      label === months + "개월 말 총자산 차이"
+        ? comparison.finalAssetsDifference
+        : label === "현금 부족 기간 차이"
+          ? -comparison.shortageMonthsDifference
+          : null;
+    if (change !== null)
+      value.dataset.moneyDirection =
+        change < 0 ? "negative" : change > 0 ? "positive" : "neutral";
     card.append(term, value);
     list.append(card);
   }

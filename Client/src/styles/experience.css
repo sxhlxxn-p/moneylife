@@ -9,14 +9,14 @@
 .news-saved-records,
 .news-comparison-cards article,
 .ai-change-detail {
-  background: #f2f6e9;
+  background: var(--ui-subtle);
   border-color: #dfe8d3;
-  color: #758d64;
+  color: var(--ui-muted);
 }
 .paper-explanation-facts article,
 .run-summary > div,
 .assumptions > div {
-  background: #f1f6e6;
+  background: var(--ui-subtle);
   border-color: #dfe8d3;
 }
 .paper-explanation-facts h5,
@@ -34,7 +34,7 @@
 .paper-provenance p,
 .news-investment-entry p,
 .news-metrics small {
-  color: #80966f;
+  color: var(--ui-muted);
 }
 .news-headline {
   background: linear-gradient(135deg, #edf5e1, #fffef6);
@@ -47,18 +47,18 @@
 .news-badge,
 .tag {
   background: #eaf2dc;
-  color: #819c6a;
+  color: var(--ui-muted);
 }
 .news-round,
 .modal .eyebrow {
-  color: #849b70;
+  color: var(--ui-muted);
 }
 .news-preview {
   border-color: #d9e7ca;
 }
 .news-history,
 .news-finish {
-  background: #f0f5e7;
+  background: var(--ui-subtle);
 }
 .modal .news-choice[aria-pressed="true"] {
   background: var(--ui-accent);
@@ -97,7 +97,7 @@
 }
 :root {
   --ink: var(--ui-ink);
-  --sub: #75836b;
+  --sub: var(--ui-muted);
   --purple: var(--ui-accent);
   --purple2: #edf2e4;
   --line: #dfe5d5;
@@ -134,7 +134,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 a:focus-visible {
-  outline: 2px solid #789767;
+  outline: 2px solid var(--ui-focus);
   outline-offset: 4px;
 }
 button:disabled {
@@ -179,7 +179,7 @@ input {
   display: flex;
   flex-shrink: 0;
   gap: 10px;
-  color: #809073;
+  color: var(--ui-muted);
   font-size: 11px;
 }
 .ml-top-user > span:first-child {
@@ -216,7 +216,7 @@ input {
   padding: 6px 14px;
   border-radius: 22px;
   background: transparent;
-  color: #738565;
+  color: var(--ui-muted);
   font-size: var(--ui-font-small);
 }
 #money-life-app .ml-topbar .ml-nav {
@@ -282,7 +282,7 @@ body.is-playing .ml-page {
   margin: 0 0 var(--ui-space-12);
   padding: 0;
   background: transparent;
-  color: #7c8d6f;
+  color: var(--ui-muted);
   font-size: var(--ui-font-small);
 }
 .ml-page-head {
@@ -332,7 +332,7 @@ body.is-playing .ml-page {
 }
 #money-life-app .ml-btn:hover,
 .btn:hover {
-  background: #f0f5e7;
+  background: var(--ui-subtle);
   border-color: #adc19a;
 }
 #money-life-app .ml-btn.primary,
@@ -370,7 +370,7 @@ body.is-playing .ml-page {
   gap: var(--ui-space-16);
 }
 .ml-unit {
-  color: #93a083;
+  color: var(--ui-muted);
   font-size: 11px;
 }
 .experience-amount-hint {
@@ -395,7 +395,7 @@ body.is-playing .ml-page {
   line-height: 1.8;
 }
 .ml-summary-row {
-  color: #819273;
+  color: var(--ui-muted);
   font-size: var(--ui-font-small);
 }
 .ml-summary-row strong {
@@ -415,7 +415,7 @@ body.is-playing .ml-page {
   margin: var(--ui-space-16) 0;
   padding: var(--ui-space-8) 2px;
   background: transparent;
-  color: #92a081;
+  color: var(--ui-muted);
   font-size: 10px;
 }
 #ml-finance-form {
@@ -536,7 +536,7 @@ body.is-playing .ml-page {
   color: #36513f;
 }
 .ml-goal-money small {
-  color: #839675;
+  color: var(--ui-muted);
 }
 .ml-goal-facts {
   gap: 15px;
@@ -547,7 +547,7 @@ body.is-playing .ml-page {
   border: 1px solid #e0e8d4;
 }
 .ml-report-summary dt {
-  color: #819471;
+  color: var(--ui-muted);
 }
 .ml-report-summary dd {
   color: #3e6046;
@@ -567,7 +567,7 @@ body.is-playing .ml-page {
 }
 .ml-report-item p,
 .ml-report-item dt {
-  color: #819471;
+  color: var(--ui-muted);
 }
 .ml-report-item .ml-report-net {
   font-size: 25px;
@@ -629,9 +629,9 @@ body.is-playing .ml-page {
 .paper-explanation,
 .paper-review-grid > div {
   border-color: #e0e8d5;
-  background: #f2f6e9;
+  background: var(--ui-subtle);
   border-radius: 14px;
-  color: #748967;
+  color: var(--ui-muted);
 }
 .paper-setup p,
 .paper-date,
@@ -675,7 +675,7 @@ body.is-playing .ml-page {
   min-height: 30px;
   display: flex;
   align-items: center;
-  color: #829573;
+  color: var(--ui-muted);
   font-size: var(--ui-font-small);
   cursor: pointer;
 }
@@ -719,7 +719,7 @@ body.is-playing .ml-page {
 }
 .play-objective .game-goal h3 {
   font-size: 10px;
-  color: #839a70;
+  color: var(--ui-muted);
   margin: 0 0 5px;
 }
 .game-goal .ml-goal-money {
@@ -785,7 +785,7 @@ body.is-playing .ml-page {
   border: 1px solid #dce5cf;
   border-radius: 12px;
   background: var(--ui-surface);
-  color: #6c885b;
+  color: var(--ui-muted);
   font-size: var(--ui-font-small);
   list-style: none;
   cursor: pointer;
@@ -939,7 +939,7 @@ body.is-playing .ml-page {
   color: #9d9f68;
 }
 .play-label {
-  color: #8a9b78;
+  color: var(--ui-muted);
 }
 .play-actions {
   width: 235px;
@@ -949,7 +949,7 @@ body.is-playing .ml-page {
   background: var(--ui-surface);
   border: 1px solid #dce6cf;
   border-radius: 12px;
-  color: #5e7c4f;
+  color: var(--ui-muted);
   font-size: var(--ui-font-caption);
   box-shadow: none;
 }
@@ -1073,7 +1073,7 @@ body.is-playing .ml-page {
   color: #6f8b5d;
   border: 1px solid #e2e9d6;
   border-radius: 50%;
-  background: #f1f6e6;
+  background: var(--ui-subtle);
   font-size: 19px;
 }
 .modal h2 {
@@ -1153,7 +1153,7 @@ body.is-playing .ml-page {
 }
 .overlay[data-scene="event"] .modal > p {
   font-size: var(--ui-font-caption);
-  color: #7e916d;
+  color: var(--ui-muted);
   line-height: 1.7;
   margin: 10px 0;
 }
@@ -1167,7 +1167,7 @@ body.is-playing .ml-page {
 }
 .game-event-forecast span {
   font-size: 11px;
-  color: #849b70;
+  color: var(--ui-muted);
 }
 .game-event-forecast strong {
   font-size: 18px;
@@ -1203,12 +1203,12 @@ body.is-playing .ml-page {
   margin: 6px 0 0;
   font-size: var(--ui-font-small);
   line-height: 1.6;
-  color: #8a9b77;
+  color: var(--ui-muted);
 }
 .overlay[data-scene="event"] .choice > span {
   margin-top: 10px;
   font-size: 11px;
-  color: #8e9d80;
+  color: var(--ui-muted);
 }
 .overlay[data-scene="event"]
   .choice

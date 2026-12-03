@@ -55,11 +55,13 @@ after(async () => {
   if (temporary) await rm(temporary, {recursive: true, force: true, maxRetries: 10, retryDelay: 200});
 });
 async function revealJourneyTools(page) {
-  for (const selector of ['#play-details', '.journey-drawer']) {
-    const details = page.locator(selector);
-    if (await details.isVisible() && await details.getAttribute('open') === null)
-      await details.locator('summary').first().click();
-  }
+  // Integration fixtures expose the legacy controls; dedicated UI tests cover
+  // the centered AI/storage entry points and their keyboard behavior.
+  await page.evaluate(() => {
+    closeModal();
+    document.querySelector('#play-details').open = true;
+    document.querySelector('.journey-drawer').open = true;
+  });
 }
 async function navigate(page, screen) {
   const destination=page.locator('#ml-main-nav [data-page='+screen+']');
@@ -199,7 +201,7 @@ test('주문·월 진행·손익 비교·새로고침·저장 목록과 본편 �
   result = await clickCommand(page, '다음 달로 +1개월', 'advance');
   assert.equal(result.run.result.invested.summary.finalNetAssets, 1410000);
   await paperTab(page, 'performance');
-  assert.match(await page.locator('.paper-comparison').innerText(), /\+10,000원/);
+  assert.match(await page.locator('.paper-comparison').innerText(), /\+1만 원/);
   await paperTab(page, 'trade');
   assert.equal(await page.getByRole('button', {name: '매수 예약', exact: true}).isDisabled(), true);
   assert.equal(await page.getByRole('button', {name: '다음 달로 +1개월', exact: true}).isDisabled(), true);
@@ -208,7 +210,7 @@ test('주문·월 진행·손익 비교·새로고침·저장 목록과 본편 �
   await revealJourneyTools(page);
   await page.getByRole('button', {name: '모의투자 열기 ↗', exact: true}).click();
   await paperTab(page, 'performance');
-  await page.getByText('1,410,000원', {exact: true}).waitFor();
+  await page.getByText('141만 원', {exact: true}).waitFor();
   await page.getByRole('button', {name: '저장한 투자 연습', exact: true}).click();
   const saved = page.locator('#papercontent .saved-plans');
   await saved.getByRole('button').first().waitFor();
@@ -272,7 +274,7 @@ test('개인 조건 사본·저장된 매도 예약 초과·다른 화면과 버
   await page.getByRole('button', {name: '현재 여정의 사본으로 시작', exact: true}).click();
   await page.getByLabel('주문 수량 · 주').waitFor();
   await paperTab(page, 'performance');
-  assert.match(await page.locator('.paper-metrics').innerText(), /3,000,000원/);
+  assert.match(await page.locator('.paper-metrics').innerText(), /300만 원/);
   await paperTab(page, 'trade');
   await page.getByLabel('주문 수량 · 주').fill('10');
   await clickCommand(page, '매수 예약', 'orders');
@@ -370,8 +372,8 @@ test('주문 확인·취소·Escape·새로고침은 예약을 만들지 않는�
   await page.getByLabel('주문 수량 · 주').fill('50');
   await page.getByRole('button', {name: '매수 예약', exact: true}).click();
   await page.getByRole('button', {name: '예약 확정', exact: true}).waitFor();
-  assert.match(await page.locator('#paperreview').innerText(), /475,000원/);
-  assert.match(await page.locator('#paperreview').innerText(), /575,000원/);
+  assert.match(await page.locator('#paperreview').innerText(), /47만 5,000원/);
+  assert.match(await page.locator('#paperreview').innerText(), /57만 5,000원/);
   assert.match(await page.locator('#paperreview').innerText(), /다음 달 실제 가격으로 다시 판단/);
   assert.equal(await page.evaluate(() => localStorage.getItem('money-life-paper-pending')), null);
   await page.getByRole('button', {name: '수량 다시 수정', exact: true}).click();
@@ -604,7 +606,7 @@ test('생활 조건 확인·취소·새 사본 적용은 현재 자산과 주식
   await page.locator('#paperconditions').getByLabel('월 생활비 · 원', {exact: true}).fill('80000');
   await page.locator('#paperconditions').getByLabel('월 저축 이체액 · 원', {exact: true}).fill('0');
   await page.getByRole('button', {name: '변경 내용 확인', exact: true}).click();
-  assert.match(await page.locator('#paperconditions').innerText(), /200,000원 → 300,000원/);
+  assert.match(await page.locator('#paperconditions').innerText(), /20만 원 → 30만 원/);
   assert.equal(await page.evaluate(() => localStorage.getItem('money-life-paper-pending')), null);
   await page.getByRole('button', {name: '다시 수정', exact: true}).click();
   assert.equal(await page.locator('#paperconditions').getByLabel('월 저축 이체액 · 원', {exact: true}).inputValue(), '0');
@@ -699,7 +701,7 @@ test('저장 투자 사본 세 개 비교와 선택 제한·현재 사본 보존
   assert.equal(result.paths.length, 3);
   assert.deepEqual(result.paths.map(p => p.summary.finalNetAssets), [1300000, 1400000, 1300000]);
   assert.equal(await page.evaluate(() => localStorage.getItem('money-life-paper-plan')), reference.plan.id);
-  assert.match(await box.innerText(), /A 대비 순자산 \+100,000원/);
+  assert.match(await box.innerText(), /A 대비 순자산 \+10만 원/);
   assert.equal(await box.getByRole('img', {name: '선택한 3개 사본의 2개월까지 순자산 비교'}).count(), 1);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   if (process.env.UI_SCREENSHOT_DIR) {
@@ -734,10 +736,10 @@ test('가상 뉴스 게임은 선택 미리보기·네 라운드·재시작·새
   const game = page.locator('#newsdemo');
   assert.match(await game.innerText(), /실제 뉴스·예측이 아니며/);
   await game.getByRole('button', {name: '보유 유지', exact: true}).click();
-  assert.match(await game.locator('.news-preview').innerText(), /주가 변화 손익 -60,000원/);
+  assert.match(await game.locator('.news-preview').innerText(), /주가 변화 손익 −6만 원/);
   assert.equal(await game.locator('.news-round').innerText(), '0 / 4 라운드');
   await game.getByRole('button', {name: '절반 매도', exact: true}).click();
-  assert.match(await game.locator('.news-preview').innerText(), /주가 변화 손익 -30,000원/);
+  assert.match(await game.locator('.news-preview').innerText(), /주가 변화 손익 −3만 원/);
   await game.getByRole('button', {name: '이 선택으로 라운드 진행'}).click();
   assert.match(await game.locator('.news-history').innerText(), /절반 매도/);
   assert.equal(await game.locator('.news-round').innerText(), '1 / 4 라운드');
@@ -778,7 +780,7 @@ test('저장 포트폴리오에서 시작한 뉴스 게임은 원본 주문과 �
   await page.getByRole('button', {name: '내 투자로 뉴스 체험'}).click();
   const game = page.locator('#newsportfolio');
   await game.getByRole('button', {name: '보유 유지', exact: true}).click();
-  assert.match(await game.locator('.news-preview').innerText(), new RegExp(expected.stockChange.toLocaleString('ko-KR') + '원'));
+  assert.match(await game.locator('.news-preview').innerText(), new RegExp(await page.evaluate(value => mlFormatKoreanWon(value), expected.stockChange)));
   await game.getByRole('button', {name: '이 선택으로 라운드 진행'}).click();
   assert.equal(await page.evaluate(() => localStorage.getItem('money-life-paper-plan')), bundle.plan.id);
   const after = await (await page.request.get('/api/paper-plans/' + bundle.plan.id)).json();
@@ -871,10 +873,10 @@ test('뉴스 기록 세 개를 공통 라운드로 비교하고 네 번째 선�
   await list.getByRole('button', {name: '선택한 뉴스 기록 비교'}).click();
   await list.getByRole('heading', {name: '1라운드까지 대응을 비교했어요'}).waitFor();
   const cards = list.locator('.news-comparison-cards');
-  assert.match(await cards.innerText(), /1,140,000원/);
-  assert.match(await cards.innerText(), /1,170,000원/);
-  assert.match(await cards.innerText(), /1,200,000원/);
-  assert.match(await cards.innerText(), /A 대비 순자산 \+60,000원/);
+  assert.match(await cards.innerText(), /114만 원/);
+  assert.match(await cards.innerText(), /117만 원/);
+  assert.match(await cards.innerText(), /120만 원/);
+  assert.match(await cards.innerText(), /A 대비 순자산 \+6만 원/);
   assert.equal(await list.locator('.news-round-comparison article').count(), 1);
   assert.equal(await list.locator('svg path').count(), 3);
   assert.equal(await page.evaluate(() => localStorage.getItem('money-life-news-rounds-v1')), before);
@@ -922,9 +924,9 @@ test('새 재무 화면의 원 단위 입력·공용 계산·서버 저장·복�
   await page.locator('#ml-start-rate').fill('0');
   await page.getByRole('button', {name: '이 조건으로 시뮬레이션 시작'}).click();
   await page.locator('#ml-one-month').click();
-  assert.equal(await page.locator('#ml-game-goal-current').innerText(), '500,000원');
+  assert.equal(await page.locator('#ml-game-goal-current').innerText(), '50만 원');
   await revealJourneyTools(page);
-  assert.equal(await page.locator('#ml-game-net').innerText(), '500,000원');
+  assert.equal(await page.locator('#ml-game-net').innerText(), '50만 원');
   const response = page.waitForResponse(r => r.url().endsWith('/api/plan-saves') && r.request().method() === 'POST');
   await page.getByRole('button', {name: '서버 계산·저장', exact: true}).click();
   const plan = await (await response).json();
@@ -935,10 +937,10 @@ test('새 재무 화면의 원 단위 입력·공용 계산·서버 저장·복�
   await page.reload(); await page.getByRole('button', {name: '닫기', exact: true}).click();
   await revealJourneyTools(page);
   assert.match(await page.locator('#ml-game-month-label').innerText(), /1 \/ 120/);
-  assert.equal(await page.locator('#ml-game-net').innerText(), '500,000원');
+  assert.equal(await page.locator('#ml-game-net').innerText(), '50만 원');
   await page.getByRole('button', {name: '저장한 여정', exact: true}).click();
   await page.locator('#serverplans').getByRole('button').first().click();
-  assert.equal(await page.locator('#ml-game-net').innerText(), '500,000원');
+  assert.equal(await page.locator('#ml-game-net').innerText(), '50만 원');
 });
 
 test('낮은 소득의 휴식 이벤트도 음수가 되지 않고 서버에 저장된다', {timeout: 30000}, async t => {
@@ -1055,11 +1057,12 @@ test('AI 승인 전 항목별 변경 금액·기간과 요청 수정은 현재 �
     })});
   });
   await page.route('**/api/ai/proposals/**/apply', route => {applyCalls++; return route.abort();});
-  await page.locator('#ask').fill('내년 3월부터 생활비 20만원 줄여줘');
+  await page.getByRole('button', {name:/AI로 계획 바꾸기/}).click();
+  await page.locator('#modal #ask').fill('내년 3월부터 생활비 20만원 줄여줘');
   await page.evaluate(() => askServer());
   const detail = page.locator('.ai-change-detail');
   await detail.waitFor();
-  assert.match(await detail.innerText(), /1,600,000원 → 1,400,000원/);
+  assert.match(await detail.innerText(), /160만 원 → 140만 원/);
   assert.match(await detail.innerText(), /2027년 3월 ~ 2036년 10월/);
   await page.getByRole('button', {name:'요청 수정',exact:true}).click();
   assert.equal(await page.locator('#ask').inputValue(), '내년 3월부터 생활비 20만원 줄여줘');
@@ -1147,6 +1150,15 @@ test('계산 실패 후 새로고침해도 같은 계획과 계산 요청으로 
 test('두 탭에서 같은 모의투자 요청을 동시에 보내지 않는다',async t=>{
  const page=await pageFor(t);await demo(page);
  let release,seen;const waiting=new Promise(resolve=>{release=resolve;});const requested=new Promise(resolve=>{seen=resolve;});
+ t.after(()=>release());
+ // This fixture deliberately holds the first request while another tab loads.
+ // Keep the normal API timeout from releasing its lock before the assertion.
+ await page.evaluate(()=>{
+  const original=apiRequest;
+  apiRequest=(resource,path,options={})=>original(resource,path,{
+   ...options,...(resource==='paper-plans'&&path.endsWith('/advance')?{timeoutMs:60000}:{}),
+  });
+ });
  await page.route('**/api/paper-plans/*/advance',async route=>{seen();await waiting;const response=await route.fetch();await route.fulfill({response});});
  await page.getByRole('button',{name:'다음 달로 +1개월',exact:true}).click();await requested;
  const other=await page.context().newPage();await other.goto(url);await other.getByRole('button',{name:'닫기',exact:true}).click();await other.getByRole('button',{name:'은행에서 모의투자 열기',exact:true}).click();
@@ -1199,7 +1211,7 @@ for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
     await page.getByRole('button',{name:'확인하고 새 계획 계산',exact:true}).click();
     await page.locator('#aicomparison').waitFor();
     const text=await page.locator('#aicomparison').innerText();
-    for(const value of ['기간 내 미달성','시작 시점 달성','+24,000,000원','-3개월','새 계획 − 원본'])assert.ok(text.includes(value),value);
+    for(const value of ['기간 내 미달성','시작 시점 달성','+2,400만 원','-3개월','새 계획 − 원본'])assert.ok(text.includes(value),value);
     assert.equal(applyCalls,2);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   });
@@ -1216,9 +1228,9 @@ test('저장된 AI 계산을 다시 열면 비교 지표도 표시한다',async 
   await page.route('**/api/simulations/'+run.id,route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(run)}));
   await page.getByRole('button',{name:'계산 결과',exact:true}).click();
   const comparison=page.locator('#saved-ai-comparison');await comparison.waitFor();
-  await page.waitForFunction(()=>document.querySelector('#saved-ai-comparison').textContent.includes('24,000,000'));
+  await page.waitForFunction(()=>document.querySelector('#saved-ai-comparison').textContent.includes('2,400만'));
   const text=await comparison.innerText();
-  for(const value of ['12개월차','10개월차','+24,000,000원','0개월'])assert.ok(text.includes(value),value);
+  for(const value of ['12개월차','10개월차','+2,400만 원','0개월'])assert.ok(text.includes(value),value);
 });
 
 for (const width of [1440, 390]) {
@@ -1241,6 +1253,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('button',{name:/AI로 계획 바꾸기/}).click();
     assert.equal(await page.locator('#ask').isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.keyboard.press('Escape');
     await page.getByRole('button',{name:/다른 미래와 비교/}).click();
     assert.equal(await page.locator('#ml-page-report').isVisible(), true);
     await page.locator('.play-header-tools').getByRole('button',{name:'나의 인생',exact:true}).click();

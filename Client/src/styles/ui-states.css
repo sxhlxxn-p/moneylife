@@ -133,7 +133,7 @@
     .ml-report-item > p,
     .ml-hint
   ) {
-  color: #607257;
+  color: var(--ui-muted);
 }
 #money-life-app .ml-page-head .ml-eyebrow {
   font-size: 11px;
@@ -211,7 +211,7 @@
 }
 #money-life-app .ml-input-wrap:has(input:focus-visible),
 #overlay .ml-input-wrap:has(input:focus-visible) {
-  outline: 2px solid #6f8e61;
+  outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -226,4 +226,1068 @@
 #money-life-app [data-money-direction="positive"],
 #overlay [data-money-direction="positive"] {
   color: var(--finance-positive);
+}
+
+/* Shared page and dialog language: one palette, readable supporting text. */
+#money-life-app .play-header-tools button,
+#money-life-app #ml-mobile-toggle,
+#money-life-app .experience-back,
+#money-life-app .play-speed > summary {
+  color: var(--ui-accent);
+}
+#money-life-app .ml-top-user > span:first-child {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+#money-life-app
+  .ml-page:not(#ml-page-dashboard)
+  :is(.ml-page-head > p, .ml-page-head p, .ml-desc) {
+  font-size: 14px;
+  line-height: 1.75;
+}
+#money-life-app
+  .ml-page:not(#ml-page-dashboard)
+  :is(
+    .ml-note,
+    .ml-hint,
+    .ml-unit,
+    .ml-eyebrow,
+    .ml-report-item dt,
+    .ml-report-item > p,
+    .ml-report-item small,
+    .ml-report-legend,
+    .experience-context
+  ) {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ui-muted);
+}
+#money-life-app
+  :is(
+    .play-label,
+    .ml-world-location,
+    .game-month-receipt,
+    .play-timeline,
+    #play-details > summary
+  ) {
+  color: var(--ui-muted);
+}
+#money-life-app .play-timeline {
+  font-size: 11px;
+}
+#money-life-app .game-story .play-label {
+  font-size: 11px;
+}
+#money-life-app .play-stage .ml-building strong {
+  font-size: 13px;
+}
+#money-life-app .play-stage .ml-building strong small {
+  font-size: 11px;
+}
+#money-life-app .ml-report-item :is(.ml-report-month, .ml-report-deadline) {
+  font-size: 12px;
+}
+#paperlab
+  :is(
+    .paper-date,
+    .stock-kicker,
+    .stock-watch h4,
+    .stock-selected > span,
+    .stock-chart-toolbar,
+    .stock-range button,
+    .stock-chart-data summary,
+    .stock-ticket-note,
+    .paper-order label,
+    .paper-metrics small,
+    .stock-holdings h4,
+    .paper-orders h4,
+    .paper-orders > p
+  ) {
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+#paperlab
+  :is(
+    .paper-heading h3,
+    .paper-metrics strong,
+    .stock-watch .stock-cash,
+    .stock-ticket h3
+  ) {
+  color: var(--ui-ink);
+}
+#paperlab .stock-ranges button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+#paperlab .paper-editor-panel .btn.primary,
+#paperlab .paper-toolbar .btn.primary {
+  color: #fff;
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+#paperlab .paper-order .btn {
+  color: var(--ui-negative);
+}
+#paperlab .paper-order .btn + .btn {
+  color: var(--ui-positive);
+}
+#overlay.overlay {
+  background: rgb(24 43 34 / 66%);
+  backdrop-filter: blur(2px);
+}
+#overlay .modal {
+  animation: none;
+  color: var(--ui-ink);
+  scrollbar-color: #b2c1b5 transparent;
+}
+#overlay .modal :is(p, label, summary, dt, small, .eyebrow, .game-kicker) {
+  color: var(--ui-muted);
+}
+#overlay .modal > p {
+  font-size: 13px;
+  line-height: 1.75;
+}
+#overlay
+  .modal
+  :is(
+    .note,
+    .paper-caption,
+    .game-kicker,
+    .eyebrow,
+    .news-badge,
+    .news-round,
+    .news-metrics small,
+    .run-summary small,
+    .paper-review-grid small,
+    .choice small,
+    .choice > span
+  ) {
+  font-size: 12px;
+  line-height: 1.65;
+}
+#overlay
+  .modal
+  :is(
+    .run-summary strong,
+    .news-metrics strong,
+    .paper-review-grid strong,
+    .ai-comparison-metrics dd
+  ):not([data-money-direction]) {
+  color: var(--ui-ink);
+}
+#overlay .modal .close {
+  position: sticky;
+  float: right;
+  top: 0;
+  right: 0;
+  margin-left: 12px;
+  color: var(--ui-accent);
+  background: var(--ui-subtle);
+  border-color: var(--ui-line);
+}
+#overlay .event-dialog-stage {
+  overflow: visible;
+}
+#overlay[data-scene="default"]
+  .modal:has(
+    .run-summary,
+    .paper-review-grid,
+    .ai-comparison-metrics,
+    .news-game,
+    .saved-plans
+  ) {
+  max-width: min(960px, calc(100vw - 32px));
+}
+#overlay :is(h2, h3)[tabindex="-1"]:focus,
+#money-life-app h1[tabindex="-1"]:focus {
+  outline: none;
+}
+.ml-page.active {
+  animation: ui-view-arrive var(--ui-motion-fast) ease-out;
+}
+.paper-tab-panel:not([hidden]) {
+  animation: ui-view-arrive 130ms ease-out;
+}
+@keyframes ui-view-arrive {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-page.active,
+  .paper-tab-panel:not([hidden]) {
+    animation: none;
+  }
+}
+
+/* Signed account values take priority over neutral card typography. */
+#money-life-app #paperlab [data-money-direction="positive"] {
+  color: var(--ui-positive);
+}
+#money-life-app #paperlab [data-money-direction="negative"] {
+  color: var(--ui-negative);
+}
+#paperlab .stock-flat {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+
+/* Compare each plan on the same rows instead of offsetting amounts by text length. */
+.report-plan-heading h3 {
+  margin: 0 0 8px;
+}
+.report-plan-heading p {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.ui-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%);
+  white-space: nowrap !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  border: 0;
+}
+#paperlab .paper-heading {
+  margin: 16px 0 0;
+  gap: 8px 16px;
+}
+#paperlab .paper-heading h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+#paperlab .paper-heading + .paper-caption {
+  margin: 6px 0 12px;
+}
+#paperlab .paper-tabs {
+  margin-top: 12px;
+}
+#money-life-app #ml-page-investment .ml-page-head {
+  margin-bottom: 12px;
+}
+@media (min-width: 951px) {
+  @supports (grid-template-rows: subgrid) {
+    #money-life-app .ml-report-grid {
+      row-gap: 12px;
+    }
+    #money-life-app .ml-report-item {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+    }
+    #money-life-app .ml-report-item dl {
+      display: contents;
+    }
+    #money-life-app .ml-report-item dl > div {
+      align-self: start;
+    }
+  }
+}
+.ml-report-item[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  #overlay .modal .close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #paperlab .stock-ranges button,
+  #money-life-app .play-header-tools button {
+    min-height: 44px;
+  }
+}
+
+/* Make the human-readable amount the immediate guide to won inputs. */
+#money-life-app
+  :is(
+    strong,
+    dd,
+    #ml-goal-current-page,
+    #ml-goal-target-page,
+    #ml-game-goal-current
+  ):is(.is-long-money, .is-extra-long-money),
+#overlay :is(.run-summary strong, .news-metrics strong).is-long-money {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+#money-life-app .experience-amount-hint {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ui-accent);
+  line-height: 1.65;
+  margin-top: 7px;
+}
+#money-life-app
+  :is(
+    #ml-game-goal-current,
+    #ml-game-goal-target,
+    .desktop-live-summary dd,
+    .stock-cash,
+    .paper-metrics strong
+  ) {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+/* AI and storage use the same centered dialog as other game actions. */
+#overlay[data-scene="workspace"] .modal {
+  max-width: 700px;
+}
+#overlay[data-scene="plan"] .modal {
+  max-width: 920px;
+}
+#overlay:is([data-scene="workspace"], [data-scene="plan"]) .modal {
+  padding: 24px 28px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-surface);
+}
+#overlay .dialog-intro {
+  margin: 0 0 20px;
+  max-width: 64ch;
+}
+#overlay .dialog-body > :is(.ml-card, .server-tools) {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#overlay .dialog-body > .ml-card > :is(h3, .ml-desc),
+#overlay .dialog-body .server-tools > div > strong {
+  display: none;
+}
+#overlay .dialog-body .ml-input-wrap {
+  height: auto;
+  min-height: 0;
+  display: block;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ml-input-wrap:has(#ask) {
+  height: auto;
+  min-height: 0;
+  display: block;
+}
+#ask {
+  display: block;
+  width: 100%;
+}
+#overlay .dialog-body #ask {
+  width: 100%;
+  min-height: 112px;
+  max-height: 240px;
+  resize: vertical;
+  line-height: 1.65;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  font-size: 16px;
+  color: var(--ui-ink);
+}
+#overlay .dialog-body .ml-btn {
+  min-height: 44px;
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: var(--ui-radius-control);
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--ui-accent);
+  color: #fff;
+}
+#overlay .dialog-body .ml-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+#overlay .dialog-body .server-tools {
+  display: grid;
+  gap: 20px;
+}
+#overlay .dialog-body #serverstatus {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--ui-subtle);
+  border-radius: var(--ui-radius-control);
+  font-size: 13px;
+}
+#overlay .dialog-body .buttonrow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#overlay .dialog-body .buttonrow .btn {
+  width: 100%;
+  margin: 0;
+  white-space: normal;
+}
+#overlay .dialog-body .buttonrow [data-plan-action="save"] {
+  grid-column: 1/-1;
+}
+#overlay .dialog-request {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--ui-accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--ui-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#overlay #aipreview {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+#overlay #aipreview .ai-change-detail {
+  margin: 0;
+  background: #fff;
+  border-color: var(--ui-line);
+  padding: 18px;
+}
+#overlay #aipreview .ai-change-detail dd {
+  color: var(--ui-ink);
+  line-height: 1.65;
+  word-break: keep-all;
+}
+#overlay #aipreview > label {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+#overlay .dialog-answer {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  background: #fff;
+  color: var(--ui-ink);
+  font: inherit;
+}
+#overlay .dialog-note {
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 16px 0 0;
+}
+#overlay .dialog-note:empty {
+  display: none;
+}
+#overlay[data-scene="plan"] .ai-comparison-metrics > div {
+  background: var(--ui-subtle);
+  border-color: var(--ui-line);
+}
+#overlay:is([data-scene="workspace"], [data-scene="plan"]) .modalactions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--ui-line);
+  padding-top: 18px;
+  gap: 10px;
+}
+#overlay:is([data-scene="workspace"], [data-scene="plan"]) .modalactions .btn {
+  flex: 0 1 auto;
+  min-width: 100px;
+  padding: 12px 18px;
+  white-space: normal;
+}
+#overlay:is([data-scene="workspace"], [data-scene="plan"]) .btn.primary {
+  background: var(--ui-accent);
+  color: #fff;
+  border-color: var(--ui-accent);
+}
+@media (max-width: 600px) {
+  #overlay:is([data-scene="workspace"], [data-scene="plan"]) .modal {
+    padding: 20px;
+  }
+  #overlay:is([data-scene="workspace"], [data-scene="plan"])
+    .modalactions
+    .btn {
+    flex: 1 1 120px;
+  }
+  #overlay:is([data-scene="workspace"], [data-scene="plan"])
+    .modalactions
+    .primary {
+    flex-basis: 100%;
+  }
+}
+
+/* Layout review: readable supporting text and content-sized panels. */
+#money-life-app
+  :is(
+    .play-label,
+    .ml-note,
+    .ml-eyebrow,
+    .ml-world-location,
+    .game-month-receipt,
+    .game-turn,
+    .ml-world-top small,
+    .ml-timeline span,
+    .life-settlement > small,
+    .life-settlement > div > span,
+    .ml-report-summary dt,
+    .life-report-story .play-label,
+    .play-toolbelt strong,
+    .journey-drawer > summary,
+    #play-details > summary,
+    #ml-mobile-toggle span,
+    .ml-building small,
+    .play-avatar-marker,
+    #ml-game-goal-eta,
+    #life-mission-progress > span,
+    .life-world-status span
+  ) {
+  font-size: 12px;
+  line-height: 1.65;
+}
+#overlay .modal :is(p, .note, .fields label, .tag, .news-choice) {
+  font-size: 13px;
+  line-height: 1.75;
+}
+#overlay .modal .note {
+  font-size: 12px;
+}
+#money-life-app .ml-main > .ml-note {
+  margin-block: 20px;
+  max-width: 80ch;
+}
+#money-life-app .ml-page-head {
+  margin-bottom: 20px;
+}
+#money-life-app .experience-back {
+  margin-bottom: 16px;
+}
+#money-life-app .ml-report-item :is(p, dl > div) {
+  margin-bottom: 0;
+  min-height: 0;
+}
+#money-life-app .report-plan-heading h3 {
+  margin: 0 0 6px;
+}
+#money-life-app .report-plan-heading p {
+  line-height: 1.7;
+}
+#money-life-app .ml-report-item .ml-report-net {
+  margin-bottom: 0;
+}
+#money-life-app .ml-report-deadline {
+  margin-bottom: 0;
+}
+#money-life-app .ml-report-plot {
+  margin-top: 20px;
+}
+#money-life-app .ml-report-plot .ml-chart {
+  max-height: 300px;
+}
+#money-life-app .ml-report-summary {
+  padding: 16px 18px;
+}
+#money-life-app .ml-report-summary h3 {
+  margin: 0 0 12px;
+}
+@media (min-width: 951px) {
+  #money-life-app .ml-report-grid {
+    gap: 16px;
+    align-content: start;
+  }
+  #money-life-app .ml-report-item {
+    padding: 20px;
+  }
+}
+#overlay[data-scene="default"] .modal:has(#paperconditions, #papercompare) {
+  max-width: min(920px, calc(100vw - 32px));
+}
+#overlay .fields {
+  gap: 16px;
+  align-items: start;
+}
+#overlay .fields label {
+  min-width: 0;
+  font-weight: 600;
+}
+#overlay .fields input {
+  min-width: 0;
+  min-height: 46px;
+  font-size: 16px;
+}
+@media (min-width: 760px) {
+  #overlay #paperconditions .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  #overlay .fields {
+    grid-template-columns: 1fr;
+  }
+}
+#overlay .modalactions {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#overlay .modalactions .btn {
+  min-height: 44px;
+  white-space: normal;
+  line-height: 1.5;
+}
+#overlay .run-table-scroll {
+  max-height: min(320px, 50dvh);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b2c1b5 transparent;
+}
+#overlay .run-table-scroll th {
+  background: var(--ui-subtle);
+  color: var(--ui-ink);
+}
+#overlay .run-table-scroll :is(th, td) {
+  padding: 10px 12px;
+  border-color: var(--ui-line);
+}
+#toast {
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.65;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+  bottom: max(20px, env(safe-area-inset-bottom));
+}
+@media (max-width: 440px) {
+  #money-life-app .ml-report-plot .ml-chart {
+    max-height: 230px;
+  }
+}
+
+#money-life-app
+  :is(
+    .play-timeline span,
+    .tag,
+    #game-play-state,
+    .ml-chapter,
+    .game-month-receipt span,
+    .game-goal small,
+    #ml-game-goal-target
+  ) {
+  font-size: 12px;
+}
+#overlay .modal :is(.note, .play-label, .game-event-forecast span) {
+  font-size: 12px;
+  line-height: 1.65;
+}
+#overlay #modal .note,
+#money-life-app #game-time-state,
+#money-life-app .game-goal h3 {
+  font-size: 12px;
+  line-height: 1.65;
+}
+@media (min-width: 1024px) and (min-height: 560px) and (max-height: 700px) {
+  #money-life-app .play-dialogue {
+    padding-block: 8px;
+    gap: 8px;
+  }
+}
+
+/* Share screen width by information density; cards grow with their content. */
+@media (min-width: 1024px) and (min-height: 560px) {
+  #money-life-app .play-flow-grid {
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content max-content minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+    gap: 0;
+    align-self: stretch;
+    align-content: stretch;
+    border-left: 1px solid var(--ui-line);
+    border-radius: 0 18px 18px 0;
+    background: var(--ui-surface);
+    overflow: visible;
+  }
+  #money-life-app .play-flow-grid > * {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: stretch;
+    align-self: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  #money-life-app .play-turn-panel {
+    display: block;
+    height: auto;
+    min-height: min-content;
+  }
+  #money-life-app .play-dialogue {
+    width: 100%;
+    height: auto;
+    min-height: min-content;
+    justify-content: flex-start;
+    gap: 12px;
+    border-radius: 0 18px 0 0;
+  }
+  #money-life-app .play-dialogue .game-story {
+    flex: 0 0 auto;
+  }
+  #money-life-app #game-choice-result {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 100%;
+    height: auto;
+    min-height: min-content;
+    max-height: none;
+    padding: 16px;
+    gap: 12px;
+    overflow: visible;
+    border-radius: 0 18px 0 0;
+  }
+  #money-life-app #game-choice-result[hidden],
+  #money-life-app #play-dialogue[hidden] {
+    display: none;
+  }
+  #money-life-app #game-choice-result > strong {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.45;
+  }
+  #money-life-app #game-choice-result > p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  #money-life-app .game-result-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+  }
+  #money-life-app .game-result-metrics > div {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+  }
+  #money-life-app .game-result-metrics span {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  #money-life-app .game-result-metrics strong {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: right;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  #money-life-app .game-result-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+  }
+  #money-life-app .game-result-actions button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+  #money-life-app .play-stage .ml-event-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-height: 0;
+    border-radius: 0;
+  }
+  #money-life-app .play-stage .ml-event-card #ml-event-later {
+    display: none;
+  }
+  #money-life-app .play-flow-grid > .game-month-receipt {
+    display: grid;
+    height: 100%;
+    min-height: 0;
+    align-content: center;
+    gap: 0;
+    border-left: 0;
+    border-top: 1px solid var(--ui-line);
+    border-radius: 0 0 18px 0;
+  }
+  #money-life-app .game-month-receipt > div {
+    align-items: baseline;
+    gap: 8px;
+    padding-block: 4px;
+  }
+  #money-life-app .game-month-receipt strong {
+    max-width: 70%;
+    min-width: 0;
+    white-space: normal;
+    text-align: right;
+    word-break: keep-all;
+  }
+  #money-life-app
+    .game-month-receipt[data-period-label]:not([data-period-label=""])::before {
+    content: attr(data-period-label);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ui-muted);
+    margin-bottom: 6px;
+  }
+}
+@media (min-width: 1024px) and (min-height: 560px) and (max-height: 700px) {
+  #money-life-app .play-dialogue {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+  #money-life-app #game-choice-result {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  #money-life-app #game-choice-result > strong {
+    font-size: 16px;
+  }
+  #money-life-app .game-result-metrics strong {
+    font-size: 14px;
+  }
+  #money-life-app .play-stage .ml-event-card {
+    padding-block: 8px;
+  }
+  #money-life-app .play-flow-grid > .game-month-receipt {
+    padding-block: 8px;
+  }
+  #money-life-app .game-month-receipt::before,
+  #money-life-app .play-flow-grid > .game-month-receipt .game-warning {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 560px) {
+  #money-life-app #ml-page-dashboard.active {
+    grid-template-columns: clamp(200px, 14vw, 220px) minmax(0, 1fr);
+  }
+  #money-life-app .play-stage {
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 24vw, 360px);
+  }
+  #money-life-app .play-dialogue,
+  #money-life-app #game-choice-result,
+  #money-life-app .play-stage .ml-event-card,
+  #money-life-app .play-flow-grid > .game-month-receipt {
+    padding: 18px 20px;
+  }
+  #money-life-app .game-story p {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  #money-life-app
+    .game-story[data-goal-reference="true"]
+    :is(#life-mission-progress, #life-mission-amount) {
+    display: none;
+  }
+  #money-life-app
+    .game-story[data-goal-reference="true"]
+    .life-mission-progress {
+    margin-top: 8px;
+  }
+  #money-life-app
+    .game-story[data-goal-reference="true"]
+    .life-mission-caption {
+    margin-top: 0;
+  }
+  #money-life-app .play-actions #ml-one-month,
+  #money-life-app .play-stage #ml-event-yes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius-control);
+    color: var(--ui-accent);
+    background: var(--ui-surface);
+    font-size: 13px;
+  }
+  #money-life-app .play-stage #ml-event-yes {
+    margin-top: 12px;
+  }
+  #money-life-app .play-stage #ml-event-yes .ml-icon,
+  #money-life-app #ml-one-month .ml-icon {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+  }
+}
+@media (min-width: 1024px) and (min-height: 641px) {
+  #money-life-app .game-month-receipt > div:nth-of-type(-n + 2) {
+    display: flex;
+  }
+}
+@media (min-width: 1024px) and (min-height: 560px) and (max-height: 640px) {
+  #money-life-app .play-dialogue,
+  #money-life-app #game-choice-result,
+  #money-life-app .play-stage .ml-event-card,
+  #money-life-app .play-flow-grid > .game-month-receipt {
+    padding: 10px 14px;
+  }
+  #money-life-app .game-story p {
+    font-size: 12px;
+  }
+  #money-life-app .play-stage #ml-event-yes {
+    margin-top: 8px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 641px) and (max-height: 700px) {
+  #money-life-app .play-dialogue,
+  #money-life-app #game-choice-result,
+  #money-life-app .play-stage .ml-event-card,
+  #money-life-app .play-flow-grid > .game-month-receipt {
+    padding: 12px 16px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 560px) {
+  #money-life-app .play-flow-grid > .game-month-receipt {
+    padding-block: 12px;
+  }
+}
+@media (min-width: 1024px) and (min-height: 560px) and (max-height: 640px) {
+  #money-life-app .play-dialogue,
+  #money-life-app #game-choice-result,
+  #money-life-app .play-stage .ml-event-card {
+    padding-block: 8px;
+  }
+  #money-life-app .play-flow-grid > .game-month-receipt {
+    padding-block: 6px;
+  }
+}
+
+/* Loading, empty and validation states belong to the action the user opened. */
+#overlay .dialog-loading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 104px;
+  padding: 16px 0;
+}
+#overlay .dialog-loading > .ml-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  color: var(--ui-accent);
+}
+#overlay .dialog-loading p {
+  margin: 0;
+}
+#overlay .dialog-empty {
+  padding: 20px;
+  background: var(--ui-subtle);
+  border-radius: 12px;
+}
+#overlay .dialog-empty p {
+  margin: 0 0 16px;
+}
+#overlay #serverplans .saved-plan {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+}
+#overlay #serverplans .saved-plan strong {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ui-ink);
+}
+#overlay #serverplans .saved-plan span {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ui-muted);
+}
+#overlay #ai-followup-form {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+#overlay #ai-followup-form label {
+  display: grid;
+  gap: 8px;
+}
+#overlay
+  #modal
+  :is(.dialog-request-error, #ai-editor-status[data-state="error"]) {
+  color: var(--ui-negative);
+}
+#overlay .dialog-request-error:empty {
+  display: none;
+}
+#overlay :is(#ask, #aifollowup)[aria-invalid="true"] {
+  border-color: var(--ui-negative);
+}
+
+#overlay :is(#ask, #aifollowup)[aria-invalid="true"]:focus-visible {
+  outline-color: var(--ui-negative);
+  box-shadow: none;
+}
+#money-life-app .experience-amount-hint:empty {
+  display: none;
+}
+
+/* Keep playback actions together without squeezing the status into their row. */
+#money-life-app .play-actions #ml-one-month {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  #money-life-app #ml-page-dashboard .experience-time-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    width: 100%;
+    min-width: 0;
+    gap: 8px !important;
+  }
+  #money-life-app .experience-time-controls #game-time-state {
+    grid-column: 1 / -1;
+    margin: 0;
+    white-space: normal;
+  }
+  #money-life-app
+    #ml-page-dashboard
+    .experience-time-controls
+    #game-play-toggle {
+    min-width: 0;
+    max-width: none;
+    min-height: 44px;
+    width: 100%;
+    padding-inline: 8px;
+  }
+  #money-life-app .experience-time-controls .play-speed > summary {
+    min-height: 44px;
+  }
 }

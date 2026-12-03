@@ -45,15 +45,20 @@ const GameExperience = (() => {
   );
   storageDrawer.before(storageAnchor);
   const desktopGame = matchMedia("(min-width: 1024px) and (min-height: 560px)");
+  const monthlyReceipt = $("game-month-receipt");
+  const receiptAnchor = document.createComment(
+    "monthly receipt mobile position",
+  );
+  monthlyReceipt.before(receiptAnchor);
   const storageButton = document.createElement("button");
   storageButton.type = "button";
   storageButton.className = "desktop-storage-trigger";
   storageButton.innerHTML = mlIcon("wallet") + "저장·불러오기";
-  storageButton.onclick = () => {
-    $("play-details").open = true;
-    storageDrawer.open = true;
-    storageDrawer.scrollIntoView({ block: "nearest" });
-  };
+  storageButton.onclick = openJourneyStorage;
+  storageDrawer.querySelector("summary").addEventListener("click", (event) => {
+    event.preventDefault();
+    openJourneyStorage();
+  });
   $("ml-page-dashboard").append(storageButton);
   const leftPanel = document.createElement("aside");
   leftPanel.className = "desktop-goal-panel";
@@ -76,6 +81,9 @@ const GameExperience = (() => {
   const chapter = $("ml-game-chapter");
   document.querySelector(".ml-world-copy").prepend(chapter);
   function placeStorage() {
+    if (desktopGame.matches)
+      document.querySelector(".play-flow-grid").append(monthlyReceipt);
+    else receiptAnchor.before(monthlyReceipt);
     for (const { node, anchor } of leftPanelItems) {
       if (desktopGame.matches) leftPanel.append(node);
       else anchor.before(node);
@@ -255,7 +263,20 @@ const GameExperience = (() => {
   settingsReceipt.hidden = true;
   settingsReceipt.setAttribute("role", "status");
   $("ml-settings-form").append(settingsReceipt);
+  $("ml-settings-form").noValidate = true;
+  for (const id of ["ml-setting-saving", "ml-setting-rate"]) {
+    const input = $(id),
+      error = document.createElement("p");
+    error.id = id + "-error";
+    error.className = "ml-field-error";
+    error.hidden = true;
+    error.setAttribute("role", "alert");
+    input.closest(".ml-input-wrap").after(error);
+    input.setAttribute("aria-describedby", error.id);
+    input.addEventListener("input", () => mlSetFieldError(id, error.id));
+  }
   let settingsChange = null;
+  let settingsDraft = null;
   const settingsBasis = () =>
     JSON.stringify([
       JourneyStore.current.start.cash,
@@ -265,6 +286,22 @@ const GameExperience = (() => {
       JourneyStore.current.mods,
       JourneyStore.current.rateMods,
     ]);
+  const settingsDraftKey = () =>
+    JSON.stringify([
+      settingsBasis(),
+      JourneyStore.current.saving,
+      JourneyStore.current.rate,
+      serverPlanId,
+    ]);
+  $("ml-settings-form").addEventListener("input", () => {
+    settingsDraft = {
+      base: settingsDraftKey(),
+      values: ["ml-setting-saving", "ml-setting-rate"].map((id) => [
+        id,
+        $(id).value,
+      ]),
+    };
+  });
   const goalEditorTitle = $("ml-page-goal").querySelector(".ml-card h2");
   const goalEditorHeading = document.createElement("div");
   goalEditorHeading.className = "goal-editor-heading";
@@ -359,9 +396,16 @@ const GameExperience = (() => {
       "#money-life-app strong, #money-life-app dd, #ml-game-goal-current, #ml-goal-current-page, #ml-goal-target-page, #overlay strong",
     )) {
       const value = node.textContent.trim();
-      const amount = /^[-+−]?[\d,.]+원$/.test(value);
-      node.classList.toggle("is-long-money", amount && value.length > 13);
-      node.classList.toggle("is-extra-long-money", amount && value.length > 17);
+      const amount = /^[-+−]?(?:[\d,.]+(?:조|억|만)?\s*)+원$/.test(value);
+      const grouped = /[조억만]/.test(value);
+      node.classList.toggle(
+        "is-long-money",
+        amount && value.length > (grouped ? 18 : 13),
+      );
+      node.classList.toggle(
+        "is-extra-long-money",
+        amount && value.length > (grouped ? 26 : 17),
+      );
     }
   }
   document.addEventListener("input", hints);
@@ -390,6 +434,16 @@ const GameExperience = (() => {
       index === 2 ? "가정 실험" : plan.querySelector("h3").textContent;
     tab.onclick = () => selectPlan(index);
     tabs.append(tab);
+    const heading = document.createElement("div");
+    heading.className = "report-plan-heading";
+    heading.append(
+      ...[
+        plan.querySelector(":scope > .assumption-label"),
+        plan.querySelector(":scope > h3"),
+        plan.querySelector(":scope > p"),
+      ].filter(Boolean),
+    );
+    plan.prepend(heading);
     const list = plan.querySelector("dl");
     for (const term of Array.from(list.querySelectorAll(":scope > dt"))) {
       const value = term.nextElementSibling,
@@ -476,8 +530,13 @@ const GameExperience = (() => {
           ? "선택 대기"
           : running
             ? "시간 진행 중"
-            : "일시 정지";
+            : state.month === 0
+              ? "시작 준비"
+              : "일시 정지";
     $("ml-one-month").disabled = serverPlanBusy;
+    $("ml-one-month").innerHTML =
+      mlIcon(state.month >= 120 ? "chart" : due ? "target" : "calendar") +
+      (state.month >= 120 ? "결과 보기" : due ? "선택 확인" : "한 달만 진행");
     if ($("life-step-control")) {
       $("life-step-control").disabled = serverPlanBusy;
       $("life-step-control").textContent =
@@ -654,6 +713,7 @@ const GameExperience = (() => {
     settingsReceipt.hidden = !settingsChange;
   }
   function showSettingsChange(previousSaving, previousRate) {
+    settingsDraft = null;
     const state = JourneyStore.current;
     settingsChange = { basis: settingsBasis() };
     settingsReceipt.innerHTML = `<h3>${dates(Math.min(120, state.month + 1))}부터 적용</h3><dl><div><dt>월 저축액</dt><dd>${escapeHtml(mlFormatKoreanWon(previousSaving * 10000))} → <strong>${escapeHtml(mlFormatKoreanWon(state.saving * 10000))}</strong></dd></div><div><dt>연 저축 금리</dt><dd>${previousRate}% → <strong>${state.rate}%</strong></dd></div></dl>`;
@@ -672,6 +732,11 @@ const GameExperience = (() => {
       if (goalDraft.base === goalKey())
         for (const [id, value] of goalDraft.values) $(id).value = value;
       else goalDraft = null;
+    }
+    if (page === "settings" && settingsDraft) {
+      if (settingsDraft.base === settingsDraftKey())
+        for (const [id, value] of settingsDraft.values) $(id).value = value;
+      else settingsDraft = null;
     }
     document
       .querySelectorAll(".play-header-tools [data-page]")
@@ -699,6 +764,7 @@ const GameExperience = (() => {
     onPage,
     clearFinanceDraft: () => {
       financeDraft = null;
+      settingsDraft = null;
       settingsChange = null;
       settingsReceipt.hidden = true;
     },

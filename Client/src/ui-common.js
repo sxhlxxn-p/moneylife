@@ -11,8 +11,7 @@ const escapeHtml = (value) =>
       })[c],
   );
 const $ = (id) => document.getElementById(id);
-const money = (value) =>
-  Math.round(value * 10000).toLocaleString("ko-KR") + "원";
+const money = (value) => mlFormatKoreanWon(Math.round(value * 10000));
 const dates = (m) => {
   const d = new Date(2026, 9 + m, 1);
   return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월";
@@ -40,7 +39,64 @@ function toast(message) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => $("toast").classList.add("hidden"), 3500);
 }
+let mountedDialogContent = null;
+let dialogRevision = 0;
+function dialogGuard() {
+  const revision = dialogRevision;
+  const page = JourneyStore.current.activePage;
+  return () =>
+    revision === dialogRevision && page === JourneyStore.current.activePage;
+}
+function showPendingDialog(title, description) {
+  show(
+    `<h2>${escapeHtml(title)}</h2><div class="dialog-loading" role="status">${mlIcon("refresh")}<p>${escapeHtml(description)}</p></div>`,
+    "plan",
+  );
+  return dialogGuard();
+}
+function showDialogError(title, message, retry) {
+  show(
+    `<h2>${escapeHtml(title)}</h2><p id="dialog-request-error" class="dialog-request-error" role="alert"></p><div class="modalactions"><button class="btn" onclick="closeModal()">닫기</button><button id="dialog-request-retry" class="btn primary" type="button">다시 불러오기</button></div>`,
+    "plan",
+  );
+  $("dialog-request-error").textContent = message;
+  $("dialog-request-retry").onclick = retry;
+}
+function restoreDialogContent() {
+  if (!mountedDialogContent) return;
+  const { node, anchor } = mountedDialogContent;
+  mountedDialogContent = null;
+  anchor.replaceWith(node);
+}
+// Move the live controls so drafts, listeners and unique IDs survive each dialog.
+function showMountedDialog(title, description, node) {
+  restoreDialogContent();
+  const anchor = document.createComment("dialog content home");
+  node.before(anchor);
+  show(
+    `<h2>${escapeHtml(title)}</h2><p class="dialog-intro">${escapeHtml(description)}</p><div class="dialog-body"></div>`,
+    "workspace",
+  );
+  mountedDialogContent = { node, anchor };
+  $("modal").querySelector(".dialog-body").append(node);
+}
+function syncDialogHeading() {
+  if ($("overlay").classList.contains("hidden")) return;
+  const heading = $("modal").querySelector("h2, .news-game h3");
+  if (!heading) {
+    $("overlay").removeAttribute("aria-labelledby");
+    return;
+  }
+  if (!heading.id) heading.id = "experience-dialog-title";
+  heading.tabIndex = -1;
+  $("overlay").setAttribute("aria-labelledby", heading.id);
+  // Async forms can replace their loading title and remove the focused node.
+  if (document.activeElement === document.body)
+    heading.focus({ preventScroll: true });
+}
 function show(html, scene = "default") {
+  dialogRevision += 1;
+  restoreDialogContent();
   $("overlay").dataset.scene = scene;
   stop();
   if ($("overlay").classList.contains("hidden"))
@@ -52,15 +108,42 @@ function show(html, scene = "default") {
     html;
   $("overlay").classList.remove("hidden");
   if (typeof GameExperience !== "undefined") GameExperience.onModal(scene);
-  $("modal").querySelector("button,input")?.focus();
+  syncDialogHeading();
+  $("modal").scrollTop = 0;
+  const heading = $("modal").querySelector("h2");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  } else $("modal").querySelector("button,input")?.focus();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    $("modal")
+      .getAnimations()
+      .forEach((animation) => animation.cancel());
+    $("modal").animate([{ opacity: 0.55 }, { opacity: 1 }], {
+      duration: 160,
+      easing: "ease-out",
+    });
+  }
 }
 function closeModal() {
+  dialogRevision += 1;
+  restoreDialogContent();
   $("overlay").classList.add("hidden");
   if (typeof GameExperience !== "undefined") GameExperience.onClose();
   if (JourneyStore.current.focusBefore?.isConnected)
     JourneyStore.current.focusBefore.focus();
+  else {
+    const heading = $(
+      "ml-page-" + JourneyStore.current.activePage,
+    )?.querySelector("h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
 }
 function mlShowPage(page) {
+  if (!$("overlay").classList.contains("hidden")) closeModal();
   const changed = JourneyStore.current.activePage !== page;
   if (changed) {
     clearTimeout(toast.timer);
@@ -86,7 +169,10 @@ function mlShowPage(page) {
   $("ml-mobile-toggle").setAttribute("aria-expanded", "false");
   if (page === "finance") fillFinance();
   if (page === "settings") {
-    mlSetWon("ml-setting-saving", Math.round(JourneyStore.current.saving * 10000));
+    mlSetWon(
+      "ml-setting-saving",
+      Math.round(JourneyStore.current.saving * 10000),
+    );
     $("ml-setting-rate").value = JourneyStore.current.rate;
   }
   if (typeof GameExperience !== "undefined") GameExperience.onPage(page);

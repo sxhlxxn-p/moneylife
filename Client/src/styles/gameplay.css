@@ -34,7 +34,7 @@
 .play-header-tools button {
   padding: 10px 0;
   background: none;
-  color: #6a796c;
+  color: var(--ui-muted);
   font-size: 12px;
 }
 .play-header-tools button:hover {
@@ -80,7 +80,7 @@ body.is-playing .ml-page {
   font-size: 12px;
   font-weight: 400;
   letter-spacing: 0;
-  color: #87907f;
+  color: var(--ui-muted);
 }
 .play-heading .ml-btn {
   background: transparent;
@@ -128,7 +128,7 @@ body.is-playing .ml-page {
 }
 .game-goal .ml-goal-money small {
   font-size: 12px;
-  color: #829078;
+  color: var(--ui-muted);
 }
 .game-goal .ml-bar {
   grid-column: 3;
@@ -176,7 +176,7 @@ body.is-playing .ml-page {
 .play-stage .ml-world-top small {
   margin: 0;
   font-size: 10px;
-  color: #91a088;
+  color: var(--ui-muted);
 }
 .play-live-dot {
   width: 6px;
@@ -187,7 +187,7 @@ body.is-playing .ml-page {
 }
 .play-age {
   font-size: 10px;
-  color: #708269;
+  color: var(--ui-muted);
 }
 .play-age > span + span {
   padding-left: 12px;
@@ -219,7 +219,7 @@ body.is-playing .ml-page {
   padding: 0;
   background: none;
   border: 0;
-  color: #6d8974;
+  color: var(--ui-muted);
   font-size: 9px;
   letter-spacing: 1.4px;
 }
@@ -251,7 +251,7 @@ body.is-playing .ml-page {
   box-shadow: 0 5px 16px #3b64420a;
 }
 .play-stage .ml-event-card .ml-eyebrow {
-  color: #7d9067;
+  color: var(--ui-muted);
   letter-spacing: 0.5px;
   font-size: 9px;
 }
@@ -331,7 +331,7 @@ body.is-playing .ml-page {
 .play-stage .ml-building strong small {
   display: block;
   font-size: 8px;
-  color: #8b977e;
+  color: var(--ui-muted);
   font-weight: 400;
   margin-top: 3px;
 }
@@ -394,7 +394,7 @@ body.is-playing .ml-page {
   bottom: 15px;
   left: 24px;
   background: #eef4df99;
-  color: #6d8460;
+  color: var(--ui-muted);
   font-size: 9px;
 }
 .play-dialogue {
@@ -426,7 +426,7 @@ body.is-playing .ml-page {
 }
 .game-story .play-label {
   font-size: 9px;
-  color: #9d9d83;
+  color: var(--ui-muted);
   margin-bottom: 7px;
 }
 .game-story strong {
@@ -479,7 +479,7 @@ body.is-playing .ml-page {
   background: #f6f7ed;
   border-top: 1px dashed #e2e7d6;
   font-size: 10px;
-  color: #879276;
+  color: var(--ui-muted);
 }
 .game-month-receipt > div {
   display: flex;
@@ -493,7 +493,7 @@ body.is-playing .ml-page {
 }
 .game-warning {
   margin: 0;
-  color: #ac6346;
+  color: var(--ui-warning);
 }
 .play-timeline {
   display: flex;
@@ -502,7 +502,7 @@ body.is-playing .ml-page {
   padding: 15px 27px;
   border-top: 1px solid #eaf0de;
   background: #fcfcf5;
-  color: #a0ab91;
+  color: var(--ui-muted);
   font-size: 9px;
 }
 .play-timeline .ml-progress {
@@ -586,7 +586,7 @@ body.is-playing .ml-page {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: #7b8b6e;
+  color: var(--ui-muted);
 }
 .play-details[open] > summary {
   margin-bottom: 10px;
@@ -616,7 +616,7 @@ body.is-playing .ml-page {
 }
 .journey-drawer summary {
   font-size: 11px;
-  color: #7b8b6e;
+  color: var(--ui-muted);
   cursor: pointer;
 }
 .journey-drawer .server-tools {

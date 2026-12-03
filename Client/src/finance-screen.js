@@ -9,10 +9,12 @@ function fillFinance() {
 }
 function financeSummary() {
   const value = (key) => mlParseWon($("ml-" + key).value) || 0;
-  $("ml-total-assets").textContent =
-    (value("cash") + value("saved")).toLocaleString("ko-KR") + "원";
-  $("ml-month-balance").textContent =
-    (value("income") - value("expense")).toLocaleString("ko-KR") + "원";
+  $("ml-total-assets").textContent = mlFormatKoreanWon(
+    value("cash") + value("saved"),
+  );
+  $("ml-month-balance").textContent = mlFormatKoreanWon(
+    value("income") - value("expense"),
+  );
   const balance = value("income") - value("expense");
   $("ml-month-balance").dataset.moneyDirection =
     balance < 0 ? "negative" : balance > 0 ? "positive" : "neutral";

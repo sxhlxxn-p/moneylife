@@ -121,13 +121,13 @@ function mlDrawChart(svgId, paths, large = false) {
     pad.top +
     '" y2="' +
     (height - pad.bottom) +
-    '" stroke="#c7b5e3" stroke-dasharray="3 4"/>';
+    '" stroke="#a4b7ad" stroke-dasharray="3 4"/>';
   html +=
     '<circle cx="' +
     x(JourneyStore.current.month) +
     '" cy="' +
     y(current.total) +
-    '" r="4" fill="#8c75ce" stroke="white" stroke-width="2"/>';
+    '" r="4" fill="#365f4e" stroke="white" stroke-width="2"/>';
   const milestones = large ? [0, 24, 48, 72, 96, 120] : [0, 120];
   milestones.forEach((month) => {
     const anchor = month === 0 ? "start" : month === 120 ? "end" : "middle";

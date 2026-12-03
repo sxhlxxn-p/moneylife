@@ -29,6 +29,7 @@ async function retryPlanSaveTransaction() {
   }
   stop();
   setPlanBusy(true);
+  const isCurrent = dialogGuard();
   let saved = false;
   try {
     const plan =
@@ -61,7 +62,7 @@ async function retryPlanSaveTransaction() {
       }),
     });
     planSaves.clear(request.requestId);
-    closeModal();
+    if (isCurrent()) closeModal();
     $("serverstatus").textContent = same()
       ? "계획과 계산 결과를 저장했어요."
       : "이전 조건의 저장·계산을 확인했어요. 현재 수정 중인 여정은 유지됩니다.";

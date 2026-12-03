@@ -21,7 +21,7 @@
 #ml-page-investment .paper-status {
   background: #eaf0e7;
   color: #627b61;
-  font-size: 11px;
+  font-size: 12px;
   padding: 10px 14px;
   min-height: 0;
 }
@@ -30,7 +30,7 @@
   gap: 7px;
 }
 #ml-page-investment .paper-toolbar .btn {
-  font-size: 10px;
+  font-size: 12px;
   border-color: #dce2d9;
   color: #63746a;
   background: #fff;
@@ -38,16 +38,16 @@
 }
 #ml-page-investment .paper-heading h3 {
   font-size: 13px;
-  color: #7c8a7d;
+  color: var(--ui-muted);
   font-weight: 500;
   margin: 6px 0;
 }
 #ml-page-investment .paper-date {
-  font-size: 10px;
-  color: #8f9b8e;
+  font-size: 12px;
+  color: var(--ui-muted);
 }
 #ml-page-investment .paper-caption {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.8;
 }
 #ml-page-investment .paper-provenance {
@@ -55,7 +55,7 @@
   background: #f5f6ef;
   border-color: #e2e6db;
   margin-bottom: 15px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .stock-desk {
   display: grid;
@@ -79,9 +79,9 @@
   background: #f1f5ee;
 }
 .stock-kicker {
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 1px;
-  color: #8ca086;
+  color: var(--ui-muted);
 }
 .stock-watch h3 {
   font-size: 14px;
@@ -111,7 +111,7 @@
 }
 .stock-selected small {
   color: #95a38b;
-  font-size: 9px;
+  font-size: 12px;
   display: block;
   margin-bottom: 10px;
 }
@@ -123,23 +123,23 @@
 }
 .stock-selected > span {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   margin-top: 8px;
-  color: #8b9c82;
+  color: var(--ui-muted);
 }
 #ml-page-investment .stock-selected .btn {
   padding: 7px;
-  font-size: 9px;
+  font-size: 12px;
   border: 0;
   background: #e3ebdc;
-  color: #718c65;
+  color: var(--ui-muted);
   border-radius: 6px;
   margin-top: 15px;
   width: 100%;
 }
 .stock-watch h4 {
-  color: #8c9a82;
-  font-size: 10px;
+  color: var(--ui-muted);
+  font-size: 12px;
   font-weight: 400;
   margin: 20px 0 8px;
 }
@@ -164,14 +164,14 @@
   height: 31px;
   border-radius: 10px;
   background: #e7eee4;
-  color: #63815a;
+  color: var(--ui-muted);
   display: grid;
   place-items: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 .stock-data-tag {
-  font-size: 8px;
+  font-size: 12px;
   padding: 4px 7px;
   border-radius: 5px;
   background: #f1f3ed;
@@ -191,7 +191,7 @@
   overflow-wrap: anywhere;
 }
 .stock-quote > span {
-  font-size: 11px;
+  font-size: 12px;
 }
 .stock-up {
   color: #df5e58;
@@ -200,10 +200,10 @@
   color: #497cc8;
 }
 .stock-flat {
-  color: #8c9a8d;
+  color: var(--ui-muted);
 }
 .stock-price-date {
-  font-size: 9px;
+  font-size: 12px;
   color: #9aa598;
   margin: 0 0 22px;
 }
@@ -216,9 +216,9 @@
   padding-top: 17px;
 }
 .stock-chart-tools > strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  color: #74846f;
+  color: var(--ui-muted);
 }
 .stock-ranges {
   display: flex;
@@ -228,9 +228,9 @@
   gap: 2px;
 }
 #money-life-app .stock-ranges button {
-  font-size: 9px;
+  font-size: 12px;
   padding: 6px 8px;
-  color: #97a18f;
+  color: var(--ui-muted);
   background: none;
   border-radius: 5px;
 }
@@ -241,7 +241,7 @@
 }
 .stock-readout {
   color: #5d7560;
-  font-size: 10px;
+  font-size: 12px;
   margin: 17px 0 0;
   min-height: 18px;
   font-variant-numeric: tabular-nums;
@@ -317,7 +317,7 @@
 }
 .stock-chart-note {
   color: #a5ae9d;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.8;
   margin: 8px 0;
 }
@@ -325,8 +325,8 @@
   border-top: 1px solid #edf0e9;
   margin-top: 17px;
   padding-top: 12px;
-  font-size: 9px;
-  color: #8c9c82;
+  font-size: 12px;
+  color: var(--ui-muted);
 }
 .stock-price-table summary {
   cursor: pointer;
@@ -358,12 +358,12 @@
 }
 .stock-ticket-note {
   color: #96a28a;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.8;
   margin: 0 0 18px;
 }
 #ml-page-investment .stock-ticket .paper-caption {
-  color: #89997d;
+  color: var(--ui-muted);
 }
 #ml-page-investment .paper-order {
   display: grid;
@@ -375,8 +375,8 @@
 }
 #ml-page-investment .paper-order label {
   grid-column: 1 / -1;
-  font-size: 10px;
-  color: #839478;
+  font-size: 12px;
+  color: var(--ui-muted);
 }
 #ml-page-investment .paper-order input {
   grid-column: 1 / -1;
@@ -392,7 +392,7 @@
   padding: 13px 5px;
   border-radius: 8px;
   font-size: 12px;
-  color: #d35c54;
+  color: var(--ui-negative);
   background: #fcecea;
   border: 1px solid #f5d9d5;
 }
@@ -412,7 +412,7 @@
   color: #fff;
   border: 1px solid #3f674f;
   padding: 12px;
-  font-size: 11px;
+  font-size: 12px;
 }
 #ml-page-investment .stock-ticket .paper-orders {
   padding: 15px 0 0;
@@ -421,12 +421,12 @@
   background: none;
 }
 #ml-page-investment .stock-ticket .paper-orders h4 {
-  font-size: 11px;
-  color: #74856a;
+  font-size: 12px;
+  color: var(--ui-muted);
 }
 #ml-page-investment .stock-ticket .paper-orders p {
-  font-size: 10px;
-  color: #98a58b;
+  font-size: 12px;
+  color: var(--ui-muted);
 }
 .stock-account {
   margin-top: 18px;
@@ -451,8 +451,8 @@
   border-left: 1px solid #e5eadc;
 }
 #ml-page-investment .paper-metrics small {
-  color: #92a087;
-  font-size: 9px;
+  color: var(--ui-muted);
+  font-size: 12px;
 }
 #ml-page-investment .paper-metrics strong {
   font-size: 17px;
@@ -465,8 +465,8 @@
   border-top: 1px solid #edf0e6;
 }
 .stock-holdings h4 {
-  font-size: 11px;
-  color: #778c6a;
+  font-size: 12px;
+  color: var(--ui-muted);
   margin: 0 0 14px;
 }
 .stock-holding-row {
@@ -476,7 +476,7 @@
 }
 .stock-holding-row small {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   color: #9aa68f;
 }
 .stock-holding-row strong {
@@ -495,8 +495,8 @@
 }
 .stock-assets-chart summary {
   cursor: pointer;
-  color: #6a835e;
-  font-size: 11px;
+  color: var(--ui-muted);
+  font-size: 12px;
 }
 #ml-page-investment .paper-comparison,
 #ml-page-investment .paper-history {
@@ -525,7 +525,7 @@
   color: #3d5f44;
 }
 #ml-page-investment .paper-setup p {
-  color: #8a9b7d;
+  color: var(--ui-muted);
   font-size: 12px;
   line-height: 1.8;
 }

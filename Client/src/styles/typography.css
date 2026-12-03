@@ -97,6 +97,16 @@
 .stock-data-tag {
   flex-shrink: 0;
 }
+#money-life-app .stock-selected strong {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+#money-life-app
+  :is(.ml-summary-row strong, .ml-report-net, .paper-metrics strong),
+#overlay :is(.run-summary strong, .ai-comparison-metrics dd) {
+  font-variant-numeric: tabular-nums;
+}
 #paperlab
   :is(p, small, label, .stock-price-date, .stock-chart-note, .stock-data-tag) {
   font-size: var(--ui-font-small);

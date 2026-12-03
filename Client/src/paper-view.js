@@ -95,7 +95,10 @@ function installPaperView(paper) {
     box.classList.add("paper-editor-panel");
     if (paper.current)
       box.append(
-        paper.button("현재 투자 연습으로 돌아가기", () => paper.render()),
+        paper.button("현재 투자 연습으로 돌아가기", () => {
+          paper.render();
+          $("paper-tab-" + paper.activeTab)?.focus();
+        }),
       );
     root.append(box);
     const heading = box.querySelector("h3");
@@ -242,13 +245,23 @@ function installPaperView(paper) {
       ["투자 포함 순자산", paper.won(final.total)],
     ]) {
       const card = paper.node("div");
-      card.append(paper.node("small", label), paper.node("strong", value));
+      const amount = paper.node("strong", value);
+      const change =
+        label === "평가 손익"
+          ? position.unrealizedPnl
+          : label === "실현 손익"
+            ? position.realizedPnl
+            : null;
+      if (change !== null)
+        amount.dataset.moneyDirection =
+          change < 0 ? "negative" : change > 0 ? "positive" : "neutral";
+      card.append(paper.node("small", label), amount);
       metrics.append(card);
     }
     const desk = paper.node("div", undefined, "stock-desk");
     const watch = paper.node("aside", undefined, "stock-watch");
     watch.append(
-      paper.node("span", "MONTHLY TRADING", "stock-kicker"),
+      paper.node("span", "월별 투자 연습", "stock-kicker"),
       paper.node("h3", "나의 투자 여정"),
       paper.node(
         "strong",
@@ -449,11 +462,11 @@ function installPaperView(paper) {
     );
     const news = paper.node("section", undefined, "news-investment-entry");
     news.append(
-      paper.node("span", "NEWS SIMULATION", "tag"),
+      paper.node("span", "가상 경제 뉴스", "tag"),
       paper.node("h3", "내 포트폴리오에 경제 뉴스가 찾아온다면?"),
       paper.node(
         "p",
-        "금리·물가·고용 변화에 대응하며 가정한 손실과 현금 부족을 체험해요. 원본과 분리된 4라운드 연습이에요.",
+        "가상 경제 뉴스에 대응하고 주가·소득·생활비 변화가 내 자산에 어떤 영향을 주는지 확인해요. 원본과 분리된 4라운드 연습이에요.",
       ),
       paper.button(
         "내 투자로 뉴스 체험",

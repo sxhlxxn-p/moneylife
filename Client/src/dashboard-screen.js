@@ -1,4 +1,5 @@
 function mlFormatKoreanWon(value) {
+  if (!Number.isFinite(value)) return "—";
   let remainder = Math.round(Math.abs(value));
   const parts = [];
   for (const [size, unit] of [

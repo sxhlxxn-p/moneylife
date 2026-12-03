@@ -99,7 +99,8 @@
               ><span class="ml-nav-label">결과 비교</span>
             </button>
             <button type="button" data-page="investment">
-              <span class="ml-nav-icon">▥</span
+              <span class="ml-nav-icon" aria-hidden="true"
+                ><i data-icon="stock"></i></span
               ><span class="ml-nav-label">모의투자</span></button
             ><button type="button" data-page="settings">
               <span class="ml-nav-icon" aria-hidden="true"
@@ -122,8 +123,8 @@
                 <div class="ml-eyebrow">MY FINANCIAL STATUS</div>
                 <h1>재무 정보 입력</h1>
                 <p>
-                  개인의 조건을 입력하고 새로운 여정을 시작해요. 금액은 원
-                  단위예요.
+                  금액은 원 단위로 입력하세요. 입력칸 아래의 한글 금액으로
+                  크기를 확인할 수 있어요.
                 </p>
               </div>
             </div>
@@ -552,16 +553,7 @@
               ><button type="button" data-page="investment">
                 <span data-icon="stock"></span><strong>주식 투자 연습</strong
                 ><small>내 생활과 투자를 함께 계산</small></button
-              ><button
-                type="button"
-                onclick="
-                  document.getElementById('play-details').open = true;
-                  document
-                    .getElementById('ask')
-                    .scrollIntoView({ block: 'center', behavior: 'smooth' });
-                  document.getElementById('ask').focus();
-                "
-              >
+              ><button type="button" onclick="openAIEditor()">
                 <span data-icon="sliders"></span
                 ><strong>AI로 계획 바꾸기</strong
                 ><small>생활비를 줄이면 목표에 얼마나 빨리 도달할까?</small>
@@ -661,12 +653,14 @@
                       요청을 해석하고 변경안을 확인한 뒤 새 계획을 만들어요.
                     </p>
                     <div class="ml-input-wrap">
-                      <input
+                      <textarea
                         id="ask"
+                        rows="3"
                         aria-label="조건 변경 요청"
+                        aria-describedby="ai-editor-status"
                         maxlength="2000"
                         placeholder="다음 달부터 생활비 20만 원 줄여줘"
-                      />
+                      ></textarea>
                     </div>
                     <button
                       class="ml-btn primary"
@@ -675,9 +669,13 @@
                     >
                       변경안 확인
                     </button>
+                    <p
+                      id="ai-editor-status"
+                      class="dialog-note"
+                      role="status"
+                    ></p>
                     <p class="ml-note">
-                      요청은 외부 AI로 전송됩니다. 개인정보는 입력하지 마세요.
-                      키 설정 전에는 변경을 실행하지 않아요.
+                      요청은 외부 AI로 전송돼요. 개인정보는 제외해주세요.
                     </p>
                   </section>
                 </aside>
@@ -1042,7 +1040,11 @@
               <div>
                 <div class="ml-eyebrow">MONEY LIFE · STOCK</div>
                 <h1>모의 주식 계좌</h1>
-                <p id="paperentry-status">
+                <p
+                  id="paperentry-status"
+                  class="ui-visually-hidden"
+                  role="status"
+                >
                   내 생활비와 투자금을 함께 관리하며, 선택에 따른 자산 변화를
                   확인하세요.
                 </p>

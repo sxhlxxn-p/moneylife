@@ -162,24 +162,28 @@ function renderGameplay(path) {
     $("ml-event-status").textContent = "선택 이후의 일상";
     $("ml-event-title").textContent = "내가 고른 삶을 이어가요";
     $("ml-event-desc").textContent =
-      `10년의 마무리까지 ${120 - state.month}개월. 매달의 변화를 확인해요.`;
+      `남은 ${120 - state.month}개월, 매달의 변화를 확인하세요.`;
     $("ml-event-yes").textContent = state.timer
       ? "일시 정지"
       : "남은 일상 살아보기";
   }
   const receipt = $("game-month-receipt");
+  const nextAction = $("ml-event-yes");
+  nextAction.innerHTML = mlIcon("arrow") + escapeHtml(nextAction.textContent);
+  receipt.dataset.periodLabel = state.month ? dates(state.month) + " 정산" : "";
+  receipt.setAttribute(
+    "aria-label",
+    state.month ? dates(state.month) + " 정산" : "출발 자산 안내",
+  );
   receipt.replaceChildren();
   if (!state.month) {
-    receipt.textContent =
-      "출발 자산 " +
-      money(row.total) +
-      " · 한 달을 보내면 소득과 지출이 정산됩니다.";
+    receipt.textContent = "출발 자산 " + money(row.total);
     return;
   }
   for (const [label, value] of [
     ["들어온 소득", row.income],
     ["생활비·이벤트 비용", row.expense],
-    ["순자산 변화", row.total - previous.total],
+    ["이번 달 증감", row.total - previous.total],
   ]) {
     const item = document.createElement("div"),
       caption = document.createElement("span"),
@@ -192,13 +196,16 @@ function renderGameplay(path) {
   if (row.short > 0) {
     const warning = document.createElement("p");
     warning.className = "game-warning";
-    warning.textContent = `생활비 부족액 ${money(row.short)} · 부족분은 생활비 부족 누적액에 반영됩니다.`;
+    warning.textContent = `생활비 부족액 ${money(row.short)}`;
+    warning.title =
+      "부족분은 생활비 부족 누적액에 반영돼요. 자산관리에서 확인할 수 있어요.";
     receipt.append(warning);
   }
 }
 function openLifePlace(place) {
   if (serverPlanBusy) return;
-  if (typeof LifeJourney !== "undefined" && LifeJourney.openPlace(place)) return;
+  if (typeof LifeJourney !== "undefined" && LifeJourney.openPlace(place))
+    return;
   const months = place === "home" ? [12] : [30, 48, 96];
   const target = months.find(
     (month) =>
@@ -232,13 +239,17 @@ function showChoiceResult(reference, candidate, eventMonth, accepted) {
   const title = document.createElement("strong"),
     body = document.createElement("p");
   title.textContent = `${accepted ? EV[eventMonth].a : EV[eventMonth].b}`;
-  body.textContent = `선택 전후 계획을 보관했어요. 비용과 조건은 다음 달부터 반영됩니다. 다음 달 순자산 차이 ${money(candidate[next].total - reference[next].total)}.`;
+  body.textContent = "다음 달부터 반영돼요.";
   const metrics = document.createElement("div");
   metrics.className = "game-result-metrics";
+  const previousGoal = gameGoalLabel(reference);
+  const nextGoal = gameGoalLabel(candidate);
   for (const [label, value] of [
     [
       "목표 도달 시점",
-      `${gameGoalLabel(reference)} → ${gameGoalLabel(candidate)}`,
+      previousGoal === nextGoal
+        ? `${nextGoal} · 동일`
+        : `${previousGoal.replace(/개월차$/, "")} → ${nextGoal}`,
     ],
     [
       "다음 달 순자산 차이",
@@ -248,7 +259,9 @@ function showChoiceResult(reference, candidate, eventMonth, accepted) {
     const card = document.createElement("div"),
       caption = document.createElement("span"),
       amount = document.createElement("strong");
-    caption.textContent = label;
+    caption.textContent =
+      label === "목표 도달 시점" ? "목표 시점" : "다음 달 차이";
+    caption.title = label;
     amount.textContent = value;
     if (label === "다음 달 순자산 차이")
       amount.dataset.moneyDirection =
@@ -265,10 +278,12 @@ function showChoiceResult(reference, candidate, eventMonth, accepted) {
     compareButton = document.createElement("button");
   actions.className = "game-result-actions";
   nextButton.className = "ml-btn primary";
-  nextButton.textContent = "선택한 삶으로 한 달 살아보기 →";
+  nextButton.textContent = "한 달 살아보기";
+  nextButton.setAttribute("aria-label", "선택한 삶으로 한 달 살아보기");
   nextButton.onclick = step;
   compareButton.className = "ml-btn";
-  compareButton.textContent = "두 미래 비교하기";
+  compareButton.textContent = "계획 비교";
+  compareButton.setAttribute("aria-label", "두 미래 비교하기");
   compareButton.onclick = compare;
   actions.append(nextButton, compareButton);
   panel.append(title, body, metrics, actions);

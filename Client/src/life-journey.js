@@ -95,7 +95,7 @@ const LifeJourney = (() => {
         .slice(-150)
         .forEach((value) => acknowledgements.add(value));
   } catch {}
-  const won = (value) => Math.round(value).toLocaleString("ko-KR") + "원";
+  const won = (value) => mlFormatKoreanWon(value);
   const brief = (value) => mlFormatKoreanWon(value);
   const signed = (value) =>
     (value > 0 ? "+" : value < 0 ? "−" : "") + won(Math.abs(value));
@@ -198,6 +198,17 @@ const LifeJourney = (() => {
       `<small>${life.learning ? "배움으로 넓힌 나의 경험" : life.work === "rest" ? "3개월의 휴식" : "일과 새로운 기회"}</small>`;
     const due =
       EV[state.month] && !JourneyStore.current.events.has(state.month);
+    const sharedGoal = active.id === "goal";
+    document.querySelector(".game-story").dataset.goalReference =
+      String(sharedGoal);
+    document.querySelector(".game-story .play-label").textContent =
+      state.month >= 120
+        ? "여정 완료"
+        : due
+          ? "지금의 선택"
+          : sharedGoal
+            ? "이번 달 안내"
+            : "이번 장의 목표";
     $("ml-game-chapter").textContent =
       state.month >= 120
         ? "여정 완료 · 내가 살아본 10년"
@@ -214,7 +225,9 @@ const LifeJourney = (() => {
           : "목표에 도착한 나의 일상"
         : path[state.month].short > 0
           ? "이번 달 생활비가 부족해요"
-          : active.title;
+          : sharedGoal
+            ? "목표를 향해 가고 있어요"
+            : active.title;
       $("game-story-body").textContent = active.complete
         ? `${dates(active.hit)}에 처음 도달했어요. ${active.amount < active.needed ? `지금은 목표보다 ${brief(active.needed - active.amount)} 부족해요.` : "다음 목표를 정하거나 이 일상을 이어가세요."}`
         : path[state.month].short > 0
@@ -222,7 +235,7 @@ const LifeJourney = (() => {
           : active.id === "goal"
             ? state.month > state.goal.months
               ? `목표 기한을 ${state.month - state.goal.months}개월 지났어요. 금액이나 기한을 목표 설정에서 다시 정할 수 있어요.`
-              : `${state.goal.months}개월차까지 ${brief(active.target)}. 매달의 생활과 선택으로 완성해보세요.`
+              : `목표 기한까지 ${state.goal.months - state.month}개월 남았어요. 이번 달을 진행하며 변화를 확인해보세요.`
             : `출발보다 순자산 ${brief(active.needed)} 더 모으기. 달성하면 다음 장이 열려요.`;
     }
     mission.hidden = Boolean(due || state.month >= 120);
@@ -242,12 +255,16 @@ const LifeJourney = (() => {
       ? "목표 관리"
       : path[state.month].short > 0
         ? "내 자산 확인"
-        : "여정 보기";
+        : sharedGoal
+          ? "목표 확인"
+          : "여정 보기";
     $("life-mission-open").onclick = active.complete
       ? () => mlShowPage("goal")
       : path[state.month].short > 0
         ? () => mlShowPage("assets")
-        : showAlbum;
+        : sharedGoal
+          ? () => mlShowPage("goal")
+          : showAlbum;
     $("ml-world-desc").textContent =
       `${life.label}. ${due ? "지금의 선택이 다음 달의 생활을 바꿔요." : "작은 목표를 채우며 나만의 삶을 만들어보세요."}`;
     const count = life.choices.length;

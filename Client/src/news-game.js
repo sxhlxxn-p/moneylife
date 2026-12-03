@@ -2,7 +2,7 @@ const NewsGame = (() => {
   const news = {
     sessions: new Map(),
     storageKey: "money-life-news-rounds-v1",
-    won: (value) => value.toLocaleString("ko-KR") + "원",
+    won: (value) => mlFormatKoreanWon(value),
     signed: (value) => (value > 0 ? "+" : "") + news.won(value),
   };
   installNewsView(news);
