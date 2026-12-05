@@ -1,0 +1,180 @@
+<div class="ml-page-head">
+  <div>
+    <div class="ml-eyebrow">MY FINANCIAL STATUS</div>
+    <h1>재무 정보 입력</h1>
+    <p>시작 나이와 현재 재무 상태를 입력해 10년 시뮬레이션을 시작해요.</p>
+  </div>
+</div>
+<div class="ml-note ml-finance-example">
+  <p>처음 이용할 때는 예시 금액이 표시돼요. 내 상황에 맞게 바꿔 시작할 수 있어요.</p>
+  <button type="button" class="ml-btn" id="ml-finance-reset">예시값 복원</button>
+</div>
+<div id="ml-finance-notice" class="ml-notice" role="status"></div>
+<form id="ml-finance-form" novalidate>
+  <div class="ml-content-grid">
+    <div class="ml-stack">
+      <section class="ml-card">
+        <div class="ml-card-title">
+          <div class="ml-card-icon" aria-hidden="true">🌱</div>
+          <div><h2>나의 시작 조건</h2><p>마을에서 사용할 이름과 여정을 시작할 나이를 정해요.</p></div>
+        </div>
+        <div class="ml-fields">
+          <div class="ml-field">
+            <label for="ml-start-name">이름 (선택)</label>
+            <div class="ml-input-wrap"><input id="ml-start-name" maxlength="20" value="나의 첫 번째 인생"></div>
+          </div>
+          <div class="ml-field">
+            <label for="ml-start-age">시작 나이</label>
+            <div class="ml-input-wrap"><input id="ml-start-age" type="number" min="18" max="80" required value="25" aria-describedby="ml-start-age-error"><span class="ml-unit">세</span></div>
+            <small class="ml-field-error" id="ml-start-age-error" aria-live="polite" hidden></small>
+          </div>
+        </div>
+        <details class="ml-start-assumptions">
+          <summary>저축·수익률 설정 (선택)</summary>
+          <div class="ml-fields">
+            <div class="ml-field">
+              <label for="ml-start-saving">월 저축액</label>
+              <div class="ml-input-wrap"><input id="ml-start-saving" type="text" inputmode="numeric" placeholder="월 잔액으로 자동 설정" aria-describedby="ml-start-saving-hint ml-start-saving-error"><span class="ml-unit">원</span></div>
+              <small class="ml-hint" id="ml-start-saving-hint">비워두면 월 잔액을 저축해요. 잔액이 부족하면 0원으로 시작해요.</small>
+              <small class="ml-field-error" id="ml-start-saving-error" aria-live="polite" hidden></small>
+            </div>
+            <div class="ml-field">
+              <label for="ml-start-rate">연 수익률 가정</label>
+              <div class="ml-input-wrap"><input id="ml-start-rate" type="number" min="0" max="8" step="any" required value="3" aria-describedby="ml-start-rate-error"><span class="ml-unit">%</span></div>
+              <small class="ml-field-error" id="ml-start-rate-error" aria-live="polite" hidden></small>
+            </div>
+          </div>
+        </details>
+      </section>
+      <section class="ml-card">
+        <div class="ml-card-title">
+          <div class="ml-card-icon">💳</div>
+          <div>
+            <h2>자산 현황</h2>
+            <p>현재 보유한 자산을 원 단위로 입력해 주세요. 해당하는 자산이 없으면 0원을 입력하세요.</p>
+          </div>
+        </div>
+        <div class="ml-fields">
+          <div class="ml-field"><label for="ml-cash">예금 · 현금</label>
+            <div class="ml-input-wrap"><input id="ml-cash" type="text" inputmode="numeric" required value="12,000,000" aria-describedby="ml-cash-error"><span
+                class="ml-unit">원</span></div>
+            <small class="ml-field-error" id="ml-cash-error" aria-live="polite" hidden></small>
+          </div>
+          <div class="ml-field"><label for="ml-stocks">주식</label>
+            <div class="ml-input-wrap"><input id="ml-stocks" type="text" inputmode="numeric" required value="5,000,000" aria-describedby="ml-stocks-error"><span
+                class="ml-unit">원</span></div>
+            <small class="ml-field-error" id="ml-stocks-error" aria-live="polite" hidden></small>
+          </div>
+          <div class="ml-field"><label for="ml-funds">펀드 · 기타 금융자산</label>
+            <div class="ml-input-wrap"><input id="ml-funds" type="text" inputmode="numeric" required value="3,000,000" aria-describedby="ml-funds-error"><span
+                class="ml-unit">원</span></div>
+            <small class="ml-field-error" id="ml-funds-error" aria-live="polite" hidden></small>
+          </div>
+          <div class="ml-field"><label for="ml-property">부동산</label>
+            <div class="ml-input-wrap"><input id="ml-property" type="text" inputmode="numeric" required value="50,000,000" aria-describedby="ml-property-error"><span
+                class="ml-unit">원</span></div>
+            <small class="ml-field-error" id="ml-property-error" aria-live="polite" hidden></small>
+          </div>
+        </div>
+      </section>
+      <section class="ml-card">
+        <div class="ml-card-title">
+          <div class="ml-card-icon">🏦</div>
+          <div>
+            <h2>부채 현황</h2>
+            <p>대출은 현재 남은 원금, 카드는 아직 결제하지 않은 금액을 입력해 주세요. 각 부채는 한 번만 입력하세요.</p>
+          </div>
+        </div>
+        <div class="ml-fields">
+          <div class="ml-field"><label for="ml-loan">주택담보·전세대출</label>
+            <div class="ml-input-wrap"><input id="ml-loan" type="text" inputmode="numeric" required value="30,000,000" aria-describedby="ml-loan-error"><span
+                class="ml-unit">원</span></div>
+            <small class="ml-field-error" id="ml-loan-error" aria-live="polite" hidden></small>
+          </div>
+          <div class="ml-field"><label for="ml-credit">신용대출</label>
+            <div class="ml-input-wrap"><input id="ml-credit" type="text" inputmode="numeric" required value="5,000,000" aria-describedby="ml-credit-error"><span
+                class="ml-unit">원</span></div>
+            <small class="ml-field-error" id="ml-credit-error" aria-live="polite" hidden></small>
+          </div>
+          <div class="ml-field"><label for="ml-card-debt">카드 미결제 금액</label>
+            <div class="ml-input-wrap"><input id="ml-card-debt" type="text" inputmode="numeric" required value="2,000,000" aria-describedby="ml-card-debt-error"><span
+                class="ml-unit">원</span></div>
+            <small class="ml-field-error" id="ml-card-debt-error" aria-live="polite" hidden></small>
+          </div>
+          <div class="ml-field"><label for="ml-other-debt">기타 부채</label>
+            <div class="ml-input-wrap"><input id="ml-other-debt" type="text" inputmode="numeric" required value="0" aria-describedby="ml-other-debt-error"><span
+                class="ml-unit">원</span></div>
+            <small class="ml-field-error" id="ml-other-debt-error" aria-live="polite" hidden></small>
+          </div>
+        </div>
+      </section>
+      <section class="ml-card">
+        <div class="ml-card-title">
+          <div class="ml-card-icon">💰</div>
+          <div>
+            <h2>소득 정보</h2>
+            <p>월 평균 소득을 입력해 주세요. 소득이 없으면 0원을 입력하세요.</p>
+          </div>
+        </div>
+        <div class="ml-fields">
+          <div class="ml-field"><label for="ml-income">월 평균 소득</label>
+            <div class="ml-input-wrap"><input id="ml-income" type="text" inputmode="numeric" required value="4,000,000" aria-describedby="ml-income-hint ml-income-error"><span
+                class="ml-unit">원</span></div><small id="ml-income-hint" class="ml-hint">세후 실제 수령 금액을 기준으로 입력해 주세요.</small>
+            <small class="ml-field-error" id="ml-income-error" aria-live="polite" hidden></small>
+          </div>
+          <div class="ml-field"><label>주요 소득 유형</label>
+            <div class="ml-choice-row" id="ml-income-types"><button type="button" class="ml-choice active"
+                data-value="근로소득">근로소득</button><button type="button" class="ml-choice"
+                data-value="사업소득">사업소득</button><button type="button" class="ml-choice"
+                data-value="연금소득">연금소득</button><button type="button" class="ml-choice" data-value="기타">기타</button></div>
+          </div>
+        </div>
+      </section>
+      <section class="ml-card">
+        <div class="ml-card-title">
+          <div class="ml-card-icon">🐷</div>
+          <div>
+            <h2>지출 정보</h2>
+            <p>매달 사용하는 생활비를 입력해 주세요.</p>
+          </div>
+        </div>
+        <div class="ml-field"><label for="ml-expense">월 평균 지출</label>
+          <div class="ml-input-wrap"><input id="ml-expense" type="text" inputmode="numeric" required value="2,500,000" aria-describedby="ml-expense-error"><span
+              class="ml-unit">원</span></div>
+          <small class="ml-field-error" id="ml-expense-error" aria-live="polite" hidden></small>
+        </div>
+        <div class="ml-section-label">주요 지출 항목 (복수 선택)</div>
+        <div class="ml-tags">
+          <label class="ml-tag"><input type="checkbox" value="주거비" checked>🏠 주거비</label>
+          <label class="ml-tag"><input type="checkbox" value="식비" checked>🍚 식비</label>
+          <label class="ml-tag"><input type="checkbox" value="교통비">🚇 교통비</label>
+          <label class="ml-tag"><input type="checkbox" value="교육비">📚 교육비</label>
+          <label class="ml-tag"><input type="checkbox" value="의료비">🩺 의료비</label>
+          <label class="ml-tag"><input type="checkbox" value="여가">🎨 여가</label>
+          <label class="ml-tag"><input type="checkbox" value="기타">··· 기타</label>
+        </div>
+      </section>
+    </div>
+    <aside class="ml-stack ml-finance-summary">
+      <div class="ml-card">
+        <div class="ml-world-copy">
+          <div class="ml-eyebrow">YOUR FINANCIAL SNAPSHOT</div>
+          <h2 style="margin-top:8px">나의 재무 상태</h2>
+          <p class="ml-desc">입력한 금액을 기준으로 실시간 계산합니다.</p>
+        </div>
+        <div class="ml-summary">
+          <div class="ml-summary-title">재무 요약</div>
+          <div class="ml-summary-row"><span>총자산</span><strong id="ml-total-assets">70,000,000원</strong></div>
+          <div class="ml-summary-row"><span>총부채</span><strong id="ml-total-debt">37,000,000원</strong></div>
+          <div class="ml-summary-row total"><span>순자산</span><strong id="ml-net-assets">33,000,000원</strong></div>
+          <div class="ml-summary-row" style="margin-top:14px"><span>월 예상 잔액</span><strong
+              id="ml-month-balance">1,500,000원</strong></div>
+        </div>
+        <div class="ml-form-footer">
+          <button type="submit" class="ml-btn primary">이 조건으로 시뮬레이션 시작</button>
+          <p class="ml-privacy">🔒 시작하면 입력한 정보가 이 브라우저에 저장돼요.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</form>

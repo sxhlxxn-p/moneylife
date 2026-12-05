@@ -6,7 +6,7 @@ function createPaperContext() {
     sources: [],
     selectedSeriesId: null,
     reference: null,
-    won: (value) => value.toLocaleString("ko-KR") + "원",
+    won: (value) => mlFormatKoreanWon(value),
     signed: (value) => (value > 0 ? "+" : "") + paper.won(value),
     goal: (value) =>
       value === null

@@ -6,7 +6,8 @@ function mlFormatDuration(months) {
     .join(" ");
 }
 function mlCompareNetWorth(difference, baseline) {
-  if (Math.round(Math.abs(difference)) === 0) return baseline + "과 같아요.";
+  if (Math.round(Math.abs(difference) * 10000) === 0)
+    return baseline + "과 같아요.";
   return (
     baseline +
     "보다 " +
@@ -120,13 +121,13 @@ function mlDrawChart(svgId, paths, large = false) {
     pad.top +
     '" y2="' +
     (height - pad.bottom) +
-    '" stroke="#c7b5e3" stroke-dasharray="3 4"/>';
+    '" stroke="#a4b7ad" stroke-dasharray="3 4"/>';
   html +=
     '<circle cx="' +
     x(JourneyStore.current.month) +
     '" cy="' +
     y(current.total) +
-    '" r="4" fill="#8c75ce" stroke="white" stroke-width="2"/>';
+    '" r="4" fill="#365f4e" stroke="white" stroke-width="2"/>';
   const milestones = large ? [0, 24, 48, 72, 96, 120] : [0, 120];
   milestones.forEach((month) => {
     const anchor = month === 0 ? "start" : month === 120 ? "end" : "middle";
@@ -145,11 +146,11 @@ function mlDrawChart(svgId, paths, large = false) {
   svg.innerHTML = html;
   return showGoal;
 }
-function mlRenderReport() {
-  const base = simulate([], [], JourneyStore.current.baseSaving);
-  const current = simulate();
+function mlRenderReport(paths = null) {
+  const base = paths?.base ?? simulate([], [], JourneyStore.current.baseSaving);
+  const current = paths?.current ?? simulate();
   const stressMonths = Math.min(6, 120 - JourneyStore.current.month);
-  const stress = simulate(stressChanges());
+  const stress = paths?.stress ?? simulate(stressChanges(current));
   const goalAmount = mlFormatKoreanWon(financialProfile().goalAmount);
   const goalMonths = {
     base: mlGoalMonth(base),
@@ -174,7 +175,7 @@ function mlRenderReport() {
   }).forEach(([id, path]) => {
     const hit = goalMonths[id];
     $("ml-report-" + id).textContent = mlFormatKoreanWon(
-      Math.round(path[120].total) * 10000,
+      Math.round(path[120].total * 10000),
     );
     $("ml-report-" + id + "-goal").textContent =
       hit < 0
@@ -197,16 +198,17 @@ function mlRenderReport() {
     shortage.querySelector("small").textContent = shortageMonths.length
       ? "첫 부족 " +
         shortageMonths[0] +
-        "개월차 · 미충족 지출 누적 " +
+        "개월차 · 충당하지 못한 지출 누적 " +
         mlFormatKoreanWon(path[120].unpaid * 10000)
       : "";
   });
   const difference =
-    Math.round(current[120].total) - Math.round(base[120].total);
+    Math.round(current[120].total * 10000) -
+    Math.round(base[120].total * 10000);
   $("ml-report-net-difference").textContent =
     difference === 0
       ? "차이 없음"
-      : mlFormatKoreanWon(Math.abs(difference) * 10000) +
+      : mlFormatKoreanWon(Math.abs(difference)) +
         (difference < 0 ? " 감소" : " 증가");
   $("ml-report-goal-difference").textContent = mlCompareGoalTiming(
     goalMonths.base,

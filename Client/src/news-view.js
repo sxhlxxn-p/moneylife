@@ -95,10 +95,18 @@ function installNewsView(news) {
         ),
       ],
       ["연습 보유 주식", `${session.state.quantity}주`],
-      ["미충족 생활비 누적", news.won(session.state.unpaid)],
+      ["생활비 부족 누적액", news.won(session.state.unpaid)],
     ]) {
       const card = news.el("div");
-      card.append(news.el("small", title), news.el("strong", value));
+      const amount = news.el("strong", value);
+      const change =
+        NewsScenario.total(session.state) - NewsScenario.total(session.seed);
+      if (title === "처음 대비")
+        amount.dataset.moneyDirection =
+          change < 0 ? "negative" : change > 0 ? "positive" : "neutral";
+      if (title === "생활비 부족 누적액" && session.state.unpaid > 0)
+        amount.dataset.moneyDirection = "negative";
+      card.append(news.el("small", title), amount);
       metrics.append(card);
     }
     host.append(metrics);

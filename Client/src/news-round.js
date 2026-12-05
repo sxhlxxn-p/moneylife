@@ -7,6 +7,7 @@ function installNewsRound(news) {
       news.el("p", event.text),
       news.el("p", "이번 라운드의 가정: " + event.reason, "news-assumption"),
     );
+    card.querySelector("h4").tabIndex = -1;
     host.append(
       card,
       news.el(

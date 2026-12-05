@@ -5,14 +5,25 @@ try {
 } catch {}
 function setPlanBusy(busy) {
   serverPlanBusy = busy;
+  $("modal").setAttribute("aria-busy", String(busy));
   for (const button of document.querySelectorAll("[data-plan-action]"))
     button.disabled = busy || button.dataset.paperDisabled === "true";
+  if (typeof GameExperience !== "undefined") GameExperience.setBusy(busy);
 }
 function planRequest(path, options) {
   return apiRequest("plans", path, options);
 }
 function simulationRequest(path, options) {
   return apiRequest("simulations", path, options);
+}
+function openJourneyStorage() {
+  $("play-details").open = false;
+  document.querySelector(".journey-drawer").open = false;
+  showMountedDialog(
+    "여정 저장·불러오기",
+    "현재 조건과 선택 기록을 보관하고, 저장한 여정에서 이어가세요.",
+    document.querySelector(".server-tools"),
+  );
 }
 async function saveServerPlanTransaction() {
   if (serverPlanBusy) return;
@@ -23,7 +34,8 @@ async function saveServerPlanTransaction() {
     JSON.stringify(previous.snapshot) !== JSON.stringify(snapshot)
   ) {
     show(
-      '<h2>확인하지 못한 저장이 있어요</h2><p>이전 저장 결과를 먼저 확인해주세요. 별도 보관해도 서버에서 처리된 저장을 취소하지는 않아요.</p><button class="btn primary" onclick="retryPlanSave()">이전 저장 결과 확인</button><button class="btn" onclick="archivePlanSave()">이전 요청 별도 보관</button>',
+      '<h2>이전 저장을 확인해주세요</h2><p class="dialog-intro">아직 결과를 확인하지 못한 저장이 있어요. 이전 요청의 처리 결과부터 확인할 수 있어요.</p><p class="dialog-note">별도 보관은 서버에서 처리된 저장을 취소하지 않아요.</p><div class="modalactions"><button class="btn" onclick="archivePlanSave()">이전 요청 별도 보관</button><button class="btn primary" data-plan-action="save-retry" onclick="retryPlanSave()">이전 저장 결과 확인</button></div>',
+      "plan",
     );
     return;
   }
@@ -48,18 +60,46 @@ async function openServerPlans(offset = 0) {
   if (serverPlanBusy) return;
   stop();
   setPlanBusy(true);
+  const isCurrent = showPendingDialog(
+    "서버에 저장한 여정",
+    "저장한 여정을 불러오고 있어요.",
+  );
   try {
     const plans = await planRequest(`?limit=20&offset=${offset}`);
+    if (!isCurrent()) return;
     show(
-      '<h2>서버에 저장한 여정</h2><p>불러오면 현재 화면을 저장된 시점으로 바꿉니다. 남겨둘 여정은 먼저 서버에 저장해주세요.</p><div id="serverplans" class="saved-plans"></div><div id="planpages" class="modalactions"></div>',
+      '<h2>서버에 저장한 여정</h2><p class="dialog-intro">이어갈 여정을 선택하세요. 불러오면 현재 진행이 저장된 시점으로 바뀌어요.</p><p class="dialog-note">지금의 여정도 남기려면 먼저 저장해주세요.</p><div id="serverplans" class="saved-plans"></div><div id="planpages" class="modalactions"></div>',
+      "plan",
     );
     const container = $("serverplans");
-    if (!plans.length) container.textContent = "저장된 계획이 없어요.";
+    if (!plans.length) {
+      const empty = document.createElement("div");
+      empty.className = "dialog-empty";
+      const message = document.createElement("p");
+      message.textContent = offset
+        ? "이 페이지에는 저장된 여정이 없어요."
+        : "아직 저장한 여정이 없어요. 현재 여정을 저장하면 여기에서 다시 불러올 수 있어요.";
+      empty.append(message);
+      if (!offset) {
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "btn primary";
+        action.textContent = "저장 메뉴 열기";
+        action.onclick = openJourneyStorage;
+        empty.append(action);
+      }
+      container.append(empty);
+    }
     for (const plan of plans) {
       const button = document.createElement("button");
       button.className = "btn saved-plan";
       button.dataset.planAction = "load";
-      button.textContent = `${plan.name} · ${plan.month}개월 · ${new Date(plan.createdAt * 1000).toLocaleString("ko-KR")}`;
+      const name = document.createElement("strong");
+      name.textContent = plan.name;
+      const detail = document.createElement("span");
+      detail.textContent = `${plan.month}개월 시점 · ${new Date(plan.createdAt * 1000).toLocaleString("ko-KR")}`;
+      button.setAttribute("aria-label", `${plan.name} · ${detail.textContent}`);
+      button.append(name, detail);
       button.addEventListener("click", () => loadServerPlan(plan.id));
       container.appendChild(button);
     }
@@ -81,7 +121,10 @@ async function openServerPlans(offset = 0) {
     }
   } catch (error) {
     $("serverstatus").textContent = error.message;
-    toast(error.message);
+    if (isCurrent())
+      showDialogError("여정을 불러오지 못했어요", error.message, () =>
+        openServerPlans(offset),
+      );
   } finally {
     setPlanBusy(false);
   }
@@ -90,12 +133,14 @@ async function loadServerPlan(id) {
   if (serverPlanBusy) return;
   stop();
   setPlanBusy(true);
+  const isCurrent = dialogGuard();
   try {
     const plan = await planRequest("/" + encodeURIComponent(id));
+    if (!isCurrent()) return;
     restoreServerPlan(plan);
     toast("저장된 조건과 선택 기록을 불러왔어요.");
   } catch (error) {
-    toast(error.message);
+    if (isCurrent()) toast(error.message);
   } finally {
     setPlanBusy(false);
   }
@@ -123,29 +168,37 @@ async function openServerResult() {
   }
   stop();
   setPlanBusy(true);
+  const isCurrent = showPendingDialog(
+    "서버 계산 결과",
+    "저장된 계산 결과를 불러오고 있어요.",
+  );
   try {
     const runs = await simulationRequest(
       "?planId=" + encodeURIComponent(serverPlanId) + "&limit=1",
     );
+    if (!isCurrent()) return;
     if (!runs.length) {
       show(
-        '<h2>저장된 계획의 계산이 필요해요</h2><p>새 계획을 만들지 않고 저장된 조건으로 다시 계산할 수 있어요.</p><button class="btn primary" onclick="calculateSavedPlan()">저장된 계획 다시 계산</button>',
+        '<h2>아직 계산 결과가 없어요</h2><p class="dialog-intro">저장된 조건으로 계산해 자산 변화와 목표 달성 시점을 확인하세요.</p><div class="modalactions"><button class="btn" onclick="closeModal()">나중에</button><button class="btn primary" data-plan-action="calculate" onclick="calculateSavedPlan()">저장된 계획 다시 계산</button></div>',
+        "plan",
       );
       return;
     }
     const run = await simulationRequest("/" + encodeURIComponent(runs[0].id));
+    if (!isCurrent()) return;
     show(
-      '<h2>서버 계산 결과</h2><p id="runstatus"></p><div id="runsummary" class="run-summary"></div><div id="saved-ai-comparison" aria-label="저장된 조건 변경 전후 비교"></div><details class="run-details"><summary>월별 자산 상세 보기</summary><div class="run-table-scroll"><table><thead><tr><th>경과 월</th><th>현금</th><th>저축</th><th>누적 미충족액</th><th>총자산</th></tr></thead><tbody id="runmonths"></tbody></table></div></details>',
+      '<h2>서버 계산 결과</h2><p id="runstatus" class="dialog-intro"></p><div id="runsummary" class="run-summary"></div><div id="saved-ai-comparison" aria-label="저장된 조건 변경 전후 비교"></div><details class="run-details"><summary>월별 자산 상세 보기</summary><div class="run-table-scroll"><table><thead><tr><th>경과 월</th><th>현금</th><th>저축</th><th>생활비 부족 누적액</th><th>총자산</th></tr></thead><tbody id="runmonths"></tbody></table></div></details><div class="modalactions"><button class="btn primary" onclick="closeModal()">확인</button></div>',
+      "plan",
     );
     $("runstatus").textContent =
-      `저장한 조건으로 ${run.months}개월을 계산한 결과입니다. 이자는 매월 원 단위로 반올림합니다. 화면 미리보기와 같은 원 단위 반올림 규칙을 사용해요.`;
+      `저장한 조건으로 ${run.months}개월을 계산했어요. 화면 미리보기와 같이 이자는 매월 원 단위로 반올림해요.`;
     if (run.inputSnapshot?.aiComparison)
       renderAIComparison(
         $("saved-ai-comparison"),
         run.inputSnapshot.aiComparison,
         run.months,
       );
-    const currency = (value) => value.toLocaleString("ko-KR") + "원";
+    const currency = (value) => mlFormatKoreanWon(value);
     const goal = run.summary.goalMonth;
     const metrics = [
       [
@@ -158,7 +211,7 @@ async function openServerResult() {
       ],
       ["기간 말 총자산", currency(run.summary.finalNetAssets)],
       ["현금 부족 기간", run.summary.shortageMonths + "개월"],
-      ["누적 미충족액", currency(run.summary.unmetTotal)],
+      ["생활비 부족 누적액", currency(run.summary.unmetTotal)],
     ];
     for (const [label, value] of metrics) {
       const card = document.createElement("div");
@@ -185,7 +238,12 @@ async function openServerResult() {
       $("runmonths").append(tr);
     }
   } catch (error) {
-    toast(error.message);
+    if (isCurrent())
+      showDialogError(
+        "결과를 불러오지 못했어요",
+        error.message,
+        openServerResult,
+      );
   } finally {
     setPlanBusy(false);
   }

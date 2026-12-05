@@ -45,10 +45,15 @@ function log(text) {
     month: JourneyStore.current.month,
     text,
   });
-  if (JourneyStore.current.logs.length > 80) JourneyStore.mutate("logs", "pop");
+  if (JourneyStore.current.logs.length > 80)
+    JourneyStore.set(
+      "logs",
+      typeof MoneyLifeStory !== "undefined" && LifeEventCatalog
+        ? MoneyLifeStory.retainLogs(JourneyStore.current.logs, LifeEventCatalog)
+        : JourneyStore.current.logs.slice(0, 80),
+    );
 }
-function stressChanges() {
-  const path = simulate();
+function stressChanges(path = simulate()) {
   return [
     ...JourneyStore.current.mods,
     ...Array.from(

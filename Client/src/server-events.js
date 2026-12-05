@@ -20,6 +20,20 @@ function renderEventRecovery() {
 async function saveEventBranchTransaction(eventMonth, accepted) {
   if (serverPlanBusy || JourneyStore.current.events.has(eventMonth)) return;
   stop();
+  // Leave room for the server's new choice record without evicting older choices.
+  if (
+    !eventRequests.get() &&
+    JourneyStore.current.logs.length >= 80 &&
+    typeof MoneyLifeStory !== "undefined"
+  )
+    JourneyStore.set(
+      "logs",
+      MoneyLifeStory.retainLogs(
+        JourneyStore.current.logs,
+        LifeEventCatalog,
+        79,
+      ),
+    );
   const command = {
     base: {
       schemaVersion: 1,
@@ -103,9 +117,16 @@ async function retryPendingEventTransaction() {
     try {
       localStorage.setItem("money-life-server-plan", serverPlanId);
     } catch {}
+    const reference = simulate();
     JourneyStore.restore(decoded);
     closeModal();
     render();
+    showChoiceResult(
+      reference,
+      simulate(),
+      pending.command.eventMonth,
+      pending.command.accepted,
+    );
     $("serverstatus").textContent =
       "선택 전 원본과 선택 후 계획·계산 결과를 저장했어요.";
     toast("선택을 반영했어요. 이전 계획은 저장한 여정에서 확인할 수 있어요.");
@@ -113,6 +134,8 @@ async function retryPendingEventTransaction() {
     $("serverstatus").textContent =
       "선택 반영을 확인하지 못했어요. 같은 요청으로 다시 확인할 수 있어요.";
     toast(error.message);
+    if (typeof GameExperience !== "undefined")
+      GameExperience.eventError(error.message);
   } finally {
     setPlanBusy(false);
     renderEventRecovery();

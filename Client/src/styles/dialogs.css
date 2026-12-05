@@ -17,7 +17,7 @@
   color: #544866;
 }
 .server-tools p {
-  font-size: 11px;
+  font-size: 12px;
   color: #83798e;
   margin: 5px 0 0;
 }
@@ -62,7 +62,7 @@ button:disabled {
   display: block;
 }
 .run-summary small {
-  font-size: 11px;
+  font-size: 12px;
   color: #81718f;
   margin-bottom: 8px;
 }
@@ -82,7 +82,7 @@ button:disabled {
 .run-table-scroll table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .run-table-scroll th,
@@ -124,7 +124,7 @@ button:disabled {
 }
 .ai-change-detail dt {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sub);
 }
 .ai-change-detail dd {

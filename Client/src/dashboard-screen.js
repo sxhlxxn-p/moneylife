@@ -1,4 +1,5 @@
 function mlFormatKoreanWon(value) {
+  if (!Number.isFinite(value)) return "—";
   let remainder = Math.round(Math.abs(value));
   const parts = [];
   for (const [size, unit] of [
@@ -34,11 +35,14 @@ function mlShowGoalDeadline(id, hit, prefix = "") {
         ? delay + "개월 초과"
         : "기한 내 도달");
 }
-function mlRenderGoal() {
-  $("ml-goal-name").value = financialProfile().goalName;
-  $("ml-goal-amount").value = mlFormatAmount(financialProfile().goalAmount);
-  $("ml-goal-months").value = financialProfile().goalMonths;
-  const path = simulate();
+function mlRenderGoal(path = simulate()) {
+  if (!(
+    typeof GameExperience !== "undefined" && GameExperience.hasGoalDraft()
+  )) {
+    $("ml-goal-name").value = financialProfile().goalName;
+    $("ml-goal-amount").value = mlFormatAmount(financialProfile().goalAmount);
+    $("ml-goal-months").value = financialProfile().goalMonths;
+  }
   const state = path[JourneyStore.current.month];
   $("ml-goal-current-page").textContent = mlFormatMan(state.total);
   $("ml-goal-target-page").textContent = mlFormatKoreanWon(
@@ -109,7 +113,8 @@ function render() {
         ? "비상금 확인 필요"
         : "차근차근 안정적으로";
   $("ml-game-chart-current").textContent = "현재 " + money(row.total);
-  mlDrawChart("ml-game-chart", [path, simulate([], [])]);
+  const base = simulate([], []);
+  mlDrawChart("ml-game-chart", [path, base]);
   $("ml-game-log").replaceChildren();
   for (const item of JourneyStore.current.logs.slice(0, 5)) {
     const line = document.createElement("p");
@@ -134,9 +139,9 @@ function render() {
   for (const [i, node] of [...$("ml-milestones").children].entries())
     node.textContent = [
       JourneyStore.current.start.age + "세 출발",
-      JourneyStore.current.start.age + 1 + "세 독립",
-      JourneyStore.current.start.age + 4 + "세 이직",
-      JourneyStore.current.start.age + 6 + "세 여행",
+      JourneyStore.current.start.age + 1 + "세 독립 선택",
+      JourneyStore.current.start.age + 4 + "세 이직 선택",
+      JourneyStore.current.start.age + 6 + "세 여행 선택",
       JourneyStore.current.start.age + 10 + "세 다음 장",
     ][i];
   const assets = $("ml-live-assets");
@@ -144,7 +149,7 @@ function render() {
   for (const [label, value] of [
     ["가용 현금", row.cash],
     ["예금·저축", row.saved],
-    ["미충족 생활비 누적", row.unpaid],
+    ["생활비 부족 누적액", row.unpaid],
     ["순자산", row.total],
   ]) {
     const item = document.createElement("div");
@@ -156,8 +161,15 @@ function render() {
     item.append(title, amount);
     assets.append(item);
   }
-  mlRenderGoal();
-  mlRenderReport();
+  mlRenderGoal(path);
+  mlRenderReport({
+    base,
+    current: path,
+    stress: simulate(stressChanges(path)),
+  });
+  renderGameplay(path);
+  if (typeof GameExperience !== "undefined") GameExperience.render(path);
+  if (typeof LifeJourney !== "undefined") LifeJourney.render(path);
   persist();
   renderEventRecovery();
   renderSaveRecovery();

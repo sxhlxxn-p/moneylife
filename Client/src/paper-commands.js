@@ -58,6 +58,7 @@ function installPaperCommands(paper) {
         body: JSON.stringify(request.body),
       });
       // Store the returned reference before clearing the recoverable command.
+      if (request.action === "create") paper.activeTab = "trade";
       paper.remember(result);
       paper.queue.clear(request.body.requestId);
       paper.message(
@@ -69,7 +70,7 @@ function installPaperCommands(paper) {
               ? "주문을 예약했어요. 다음 달로 진행하면 체결 여부를 확인할 수 있어요."
               : request.action === "advance"
                 ? "월 진행 결과와 체결 기록을 저장했어요."
-                : "투자 연습을 시작했어요. 모든 금액은 원 단위입니다.",
+                : "투자 연습을 시작했어요. 큰 금액은 억·만 단위로 나누어 보여드려요.",
       );
       $("paperentry-status").textContent =
         `${result.plan.name} · ${result.plan.month}개월차 저장됨`;
