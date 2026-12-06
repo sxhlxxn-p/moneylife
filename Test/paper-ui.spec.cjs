@@ -13,6 +13,9 @@ const port = Number(process.env.UI_TEST_PORT || 5187);
 const apiPort = Number(process.env.UI_TEST_API_PORT || 3017);
 const url = `http://127.0.0.1:${port}`;
 const children = [];
+const YEAR_CLOSES = [['2024-01-31', 10000], ['2024-02-29', 11000], ['2024-03-29', 12000], ['2024-04-30', 13000],
+  ['2024-05-31', null], ['2024-06-28', 14000], ['2024-07-31', 15000], ['2024-08-30', 16000], ['2024-09-30', 17000],
+  ['2024-10-31', 18000], ['2024-11-29', 19000], ['2024-12-30', 20000]];
 let browser, temporary;
 let startupLogs = '';
 async function ready(address) {
@@ -35,6 +38,20 @@ before(async () => {
     '--start-month', '2024-01', '--end-month', '2024-03', '--source-url', 'https://example.org/test-data',
     '--provider', 'Browser Test', '--usage-scope', 'project', '--directory', marketDirectory], {cwd: root, encoding: 'utf8'});
   assert.equal(imported.status, 0, imported.stderr);
+  // 12 months with no May 2024 observation: month 4 becomes price null / tradable false.
+  const yearCsv = path.join(temporary, 'test-daily-12m.csv');
+  await writeFile(yearCsv, 'date,close,volume\n' + YEAR_CLOSES.filter(([, close]) => close !== null)
+    .map(([day, close]) => `${day},${close},100`).join('\n') + '\n');
+  const importedYear = spawnSync(python, ['Server/scripts/import_market.py', '--csv', yearCsv,
+    '--series-id', 'ui-history-12m-test-v1', '--symbol', '000002', '--label', '통합테스트 전용 12개월 입력',
+    '--start-month', '2024-01', '--end-month', '2024-12', '--source-url', 'https://example.org/test-data-12m',
+    '--provider', 'Browser Test 12M', '--usage-scope', 'project', '--directory', marketDirectory], {cwd: root, encoding: 'utf8'});
+  assert.equal(importedYear.status, 0, importedYear.stderr);
+  const yearSummary = JSON.parse(importedYear.stdout);
+  assert.equal(yearSummary.dataKind, 'historical-market');
+  assert.equal(yearSummary.months, 11);
+  assert.equal(yearSummary.missingMonths, 1);
+  assert.match(yearSummary.priceDataHash, /^[0-9a-f]{64}$/);
   const api = spawn(python, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(apiPort)], {
     cwd: path.join(root, 'Server'), env: {...process.env, DATABASE_URL: `sqlite+aiosqlite:///${path.join(temporary, 'test.db')}`, CLIENT_ORIGIN: url, MARKET_SERIES_DIR: marketDirectory, OPENAI_API_KEY: '', LLM_MODEL: '', LLM_PROVIDER: 'openai'}, stdio: 'pipe'});
   children.push(api);
@@ -350,6 +367,93 @@ test('등록 가격 선택·과거 월 표시·출처와 이전 시점 복원', 
   await paperTab(page, 'records');
   await page.locator('.paper-provenance').waitFor();
   assert.match(await page.locator('.paper-date').innerText(), /2024년 3월/);
+});
+test('12개월 과거 가격의 증권 차트는 미래를 숨기고 빈 달을 끊어 표시하며 기간 전환·체결 표시를 유지한다', {timeout: 60000}, async t => {
+  const page = await pageFor(t);
+  const marketDate = month => `2024년 ${month + 1}월`;
+  const tableEntries = () => page.locator('.stock-market .stock-price-table p').allTextContents();
+  const ranges = page.locator('.stock-market .stock-ranges');
+  async function assertVisibleThrough(month, entries) {
+    const rows = await tableEntries();
+    assert.equal(rows.length, entries, `table rows at month ${month}`);
+    assert.ok(rows.at(-1).startsWith(marketDate(month)), rows.at(-1));
+    for (let future = month + 1; future <= 11; future++) {
+      assert.ok(!rows.some(row => row.startsWith(marketDate(future) + ' ')), `future ${marketDate(future)}`);
+    }
+    const readout = await page.locator('.stock-market .stock-readout').innerText();
+    assert.ok(readout.startsWith(marketDate(month) + ' '), readout);
+    assert.match(await page.locator('.stock-market svg').getAttribute('aria-label'), new RegExp(`~${month}개월`));
+  }
+  await page.getByLabel('사용할 가격 데이터').selectOption('ui-history-12m-test-v1');
+  assert.match(await page.locator('.paper-setup').innerText(), /2024-01~2024-12/);
+  const created = page.waitForResponse(r => r.url().endsWith('/api/paper-plans') && r.request().method() === 'POST');
+  await demo(page);
+  const createdBody = await (await created).json();
+  assert.equal(createdBody.plan.source.priceSeriesId, 'ui-history-12m-test-v1');
+  assert.equal(createdBody.plan.source.dataKind, 'historical-market');
+  await page.locator('.stock-market').waitFor();
+  await assertVisibleThrough(0, 1);
+  await paperTab(page, 'trade');
+  await page.getByLabel('주문 수량 · 주').fill('3');
+  await clickCommand(page, '매수 예약', 'orders');
+  let result = await clickCommand(page, '다음 달로 +1개월', 'advance');
+  assert.equal(result.run.result.invested.executions[0].price, 11000);
+  for (let month = 2; month <= 3; month++) {
+    await clickCommand(page, '다음 달로 +1개월', 'advance');
+    await assertVisibleThrough(month, month + 1);
+    assert.equal(await page.locator('.stock-market path.stock-price-line').count(), 1);
+  }
+  const lastObservedQuote = await page.locator('.stock-market .stock-quote strong').innerText();
+  assert.equal(lastObservedQuote, await page.evaluate(value => mlFormatKoreanWon(value), 13000));
+  // Month 4 (2024-05) has no observed price: keep the previous valuation and say so.
+  result = await clickCommand(page, '다음 달로 +1개월', 'advance');
+  assert.equal(result.plan.month, 4);
+  await assertVisibleThrough(4, 5);
+  assert.match(await page.locator('.stock-market .stock-price-date').innerText(), /이전 가격으로 평가 중/);
+  assert.equal(await page.locator('.stock-market .stock-quote strong').innerText(), lastObservedQuote);
+  assert.equal(await page.locator('.stock-market .stock-readout').innerText(), `${marketDate(4)} · 가격 없음`);
+  assert.equal((await tableEntries()).at(-1), `${marketDate(4)} · 가격 없음`);
+  assert.equal(await page.locator('.stock-market path.stock-price-line').count(), 1);
+  assert.equal(await page.locator('.stock-market .stock-price-dot').count(), 4);
+  // Once prices exist on both sides of the gap, the line is split into two segments.
+  await clickCommand(page, '다음 달로 +1개월', 'advance');
+  await assertVisibleThrough(5, 6);
+  assert.doesNotMatch(await page.locator('.stock-market .stock-price-date').innerText(), /이전 가격으로 평가 중/);
+  assert.equal(await page.locator('.stock-market path.stock-price-line').count(), 2);
+  for (let month = 6; month <= 7; month++) {
+    await clickCommand(page, '다음 달로 +1개월', 'advance');
+    await assertVisibleThrough(month, month + 1);
+  }
+  const button = name => ranges.getByRole('button', {name, exact: true});
+  const pressed = async () => Promise.all(['6개월', '1년', '전체'].map(name => button(name).getAttribute('aria-pressed')));
+  assert.deepEqual(await pressed(), ['false', 'false', 'true']);
+  assert.equal(await page.locator('.stock-market .stock-price-dot').count(), 7);
+  assert.equal(await page.locator('.stock-market path.stock-price-line').count(), 2);
+  assert.equal(await page.locator('.stock-market .stock-buy-mark').count(), 1);
+  assert.equal(await page.locator('.stock-market line.stock-average').count(), 1);
+  assert.equal(await page.locator('.stock-market .stock-average-label').textContent(),
+    '내 평균 ' + await page.evaluate(value => mlFormatKoreanWon(value), 11000));
+  await button('6개월').click();
+  assert.deepEqual(await pressed(), ['true', 'false', 'false']);
+  const sixMonths = await tableEntries();
+  assert.equal(sixMonths.length, 6);
+  assert.ok(sixMonths[0].startsWith(marketDate(2)), sixMonths[0]);
+  await assertVisibleThrough(7, 6);
+  assert.equal(await page.locator('.stock-market .stock-price-dot').count(), 5);
+  assert.equal(await page.locator('.stock-market path.stock-price-line').count(), 2);
+  assert.equal(await page.locator('.stock-market .stock-buy-mark').count(), 0);
+  await button('1년').click();
+  assert.deepEqual(await pressed(), ['false', 'true', 'false']);
+  await assertVisibleThrough(7, 8);
+  assert.equal(await page.locator('.stock-market .stock-price-dot').count(), 7);
+  await button('전체').click();
+  assert.deepEqual(await pressed(), ['false', 'false', 'true']);
+  await assertVisibleThrough(7, 8);
+  assert.equal(await page.locator('.stock-market .stock-buy-mark').count(), 1);
+  assert.equal(await page.locator('.stock-market line.stock-average').count(), 1);
+  await paperTab(page, 'records');
+  assert.match(await page.locator('.paper-provenance').innerText(), /Browser Test 12M/);
+  assert.equal(await page.getByRole('link', {name: '가격 출처 확인'}).getAttribute('href'), 'https://example.org/test-data-12m');
 });
 test('가격 목록 오류에도 저장된 원본으로 복원·월 진행', {timeout: 30000}, async t => {
   const page = await pageFor(t);

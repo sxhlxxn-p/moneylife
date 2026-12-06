@@ -40,16 +40,34 @@ def test_file_loads_only_llm_settings_and_environment_takes_precedence(tmp_path,
     assert os.environ['DATABASE_URL'] == 'existing-database'
 
 
-def test_hidden_setup_preserves_other_settings_and_writes_private_file(tmp_path):
+def test_hidden_setup_preserves_other_settings_and_writes_private_file(tmp_path, monkeypatch):
     path = tmp_path / '.env'
     path.write_text('# Existing settings\nDATABASE_URL=sqlite+aiosqlite:///local.db\nLLM_MODEL=old\n')
+    calls = []
+    real_chmod, real_replace = setup.os.chmod, setup.os.replace
+    def chmod(target, mode, *args, **kwargs):
+        calls.append(('chmod', os.fspath(target), mode))
+        return real_chmod(target, mode, *args, **kwargs)
+    def replace(source, destination, *args, **kwargs):
+        calls.append(('replace', os.fspath(source), os.fspath(destination)))
+        return real_replace(source, destination, *args, **kwargs)
+    monkeypatch.setattr(setup.os, 'chmod', chmod)
+    monkeypatch.setattr(setup.os, 'replace', replace)
     setup.write_settings(path, 'test-model', 'unit-test-key')
+    monkeypatch.undo()
     from dotenv import dotenv_values
     values = dotenv_values(path)
     assert values['DATABASE_URL'] == 'sqlite+aiosqlite:///local.db'
     assert values['LLM_MODEL'] == 'test-model'
     assert values['OPENAI_API_KEY'] == 'unit-test-key'
-    assert (path.stat().st_mode & 0o777) == 0o600
+    # The temporary file is made private before it atomically replaces the settings file.
+    final = [call for call in calls if call[0] == 'replace' and call[2] == os.fspath(path)]
+    assert len(final) == 1
+    temporary = final[0][1]
+    assert ('chmod', temporary, 0o600) in calls[:calls.index(final[0])]
+    assert not os.path.exists(temporary)
+    if os.name != 'nt':
+        assert (path.stat().st_mode & 0o777) == 0o600
 
 
 def test_invalid_setup_does_not_overwrite_existing_file(tmp_path):

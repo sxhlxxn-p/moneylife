@@ -28,6 +28,23 @@ CATALOG = json.loads(
 if CATALOG["version"] != "life-events-v1" or CATALOG["unit"] != "KRW":
     raise RuntimeError("Unsupported life event catalog")
 EVENTS = {event["month"]: event for event in CATALOG["events"]}
+LOG_LIMIT = 80
+
+
+def is_choice_log(entry: dict) -> bool:
+    event = EVENTS.get(entry.get("month"))
+    return event is not None and entry.get("text") in (event["a"], event["b"])
+
+
+def retain_logs(logs: list[dict], limit: int = LOG_LIMIT) -> list[dict]:
+    """Trim logs like the client's MoneyLifeStory.retainLogs, keeping life-event choices."""
+    next_logs = list(logs)
+    while len(next_logs) > limit:
+        index = len(next_logs) - 1
+        while index >= 0 and is_choice_log(next_logs[index]):
+            index -= 1
+        del next_logs[index if index >= 0 else len(next_logs) - 1]
+    return next_logs
 
 
 class EventCreate(StrictModel):
@@ -99,10 +116,12 @@ async def branch(
             ]
         candidate["changes"].extend(effects)
     candidate["events"].append(event)
-    candidate["logs"] = [
-        {"month": event, "text": EVENTS[event]["a" if payload.accepted else "b"]},
-        *candidate["logs"],
-    ][:80]
+    candidate["logs"] = retain_logs(
+        [
+            {"month": event, "text": EVENTS[event]["a" if payload.accepted else "b"]},
+            *candidate["logs"],
+        ]
+    )
     try:
         candidate = GameState.model_validate(candidate).model_dump(mode="json")
     except ValidationError:
