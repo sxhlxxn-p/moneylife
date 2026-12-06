@@ -188,9 +188,11 @@ DB 연결 실패 시 503 본문도 `DatabaseHealthResponse`이며 status는 `una
 - Swagger 태그: `plans`
 - operationId: `branch_event_branches_post`
 - 접근: 게스트 소유권
-- 구현: [app/events.py](app/events.py) · `68`행
+- 구현: [app/events.py](app/events.py) · `87`행
 
 **동작:** 선택 전 Plan·선택 후 Plan·Run·요청 기록을 하나의 트랜잭션으로 저장한다. base.state.month와 eventMonth가 일치해야 한다. 거절 선택도 기록하며, 수락한 효과는 다음 달부터 적용한다. 원본은 보존한다.
+
+**기록 보존:** 새 선택 기록을 `logs` 맨 앞에 추가한 뒤 최대 `80`개만 유지한다. 80개를 넘으면 생애 이벤트 선택 기록(해당 월 이벤트의 수락·거절 문구와 일치하는 항목)은 보존하고, 가장 오래된(뒤쪽) 일반 기록부터 제거한다. 모든 항목이 선택 기록이면 가장 뒤쪽 항목을 제거한다. 프런트엔드 `MoneyLifeStory.retainLogs` 규칙과 같다([app/events.py](app/events.py) · `retain_logs`, `39`행).
 
 **경로·쿼리 매개변수:** 없음.
 
