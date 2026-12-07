@@ -62,6 +62,21 @@ function renderAIComparison(host, comparison, months) {
       signed(comparison.shortageMonthsDifference, "개월"),
     ],
   ];
+  if (
+    Number.isSafeInteger(comparison.nextMonthBaseCash) &&
+    Number.isSafeInteger(comparison.nextMonthCandidateCash)
+  ) {
+    metrics.unshift(
+      [
+        "다음 달 말 현금 · 현재 계획",
+        mlFormatKoreanWon(comparison.nextMonthBaseCash),
+      ],
+      [
+        "다음 달 말 현금 · 변경안",
+        mlFormatKoreanWon(comparison.nextMonthCandidateCash),
+      ],
+    );
+  }
   for (const [label, text] of metrics) {
     const card = document.createElement("div");
     const term = document.createElement("dt");

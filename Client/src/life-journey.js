@@ -80,6 +80,21 @@ const LifeJourney = (() => {
       stepControl,
       document.querySelector(".experience-time-controls .play-speed"),
     );
+  const firstChoice = document.createElement("button");
+  firstChoice.type = "button";
+  firstChoice.className = "ml-btn";
+  firstChoice.textContent = "12개월차 독립 선택 만나기";
+  firstChoice.hidden = true;
+  firstChoice.onclick = nextEvent;
+  stepControl.parentElement.after(firstChoice);
+  const revisit = document.createElement("button");
+  revisit.type = "button";
+  revisit.className = "ml-btn";
+  revisit.dataset.planAction = "load";
+  revisit.textContent = "독립을 미뤘다면?";
+  revisit.hidden = true;
+  revisit.onclick = revisitIndependence;
+  mission.after(revisit);
   const recap = document.createElement("section");
   recap.id = "life-report-recap";
   recap.className = "ml-card life-report-recap";
@@ -124,7 +139,7 @@ const LifeJourney = (() => {
   function sceneHeadline(state, life, row) {
     if (state.month === 0)
       return state.initial.income > 0
-        ? "내 첫 월급, 어디에 쓸까요?"
+        ? "첫 월급을 받으면 얼마가 남을까요?"
         : "나의 첫 달, 어떻게 시작할까요?";
     if (row.short > 0) return "생활비가 부족해요. 다음 달을 준비해요.";
     if (life.travelling) return "모아온 돈으로, 꿈꾸던 곳에 왔어요.";
@@ -146,6 +161,9 @@ const LifeJourney = (() => {
   function render(path) {
     if (!LifeEventCatalog) return;
     const state = JourneyStore.snapshot();
+    firstChoice.hidden = state.month !== 1;
+    firstChoice.disabled =
+      serverPlanBusy || Boolean(JourneyStore.current.timer);
     if (
       current &&
       (current.state.month !== state.month || current.key !== stateKey(state))
@@ -154,6 +172,13 @@ const LifeJourney = (() => {
       settlement.hidden = true;
     }
     const life = MoneyLifeStory.life(state, LifeEventCatalog);
+    const hasShortage = path[state.month].short > 0;
+    revisit.hidden = !(
+      serverPlanId &&
+      hasShortage &&
+      life.home === "independent" &&
+      life.work === "rest"
+    );
     const missions = MoneyLifeStory.missions(state, path).map((item) => ({
       ...item,
       title:
@@ -266,7 +291,9 @@ const LifeJourney = (() => {
           ? () => mlShowPage("goal")
           : showAlbum;
     $("ml-world-desc").textContent =
-      `${life.label}. ${due ? "지금의 선택이 다음 달의 생활을 바꿔요." : "작은 목표를 채우며 나만의 삶을 만들어보세요."}`;
+      state.month === 0
+        ? "평소에는 정해둔 소득·생활비·저축으로 한 달을 살아요. 갈림길에서는 다음에 어떤 삶을 살지 직접 선택해요."
+        : `${life.label}. ${due ? "지금의 선택이 다음 달의 생활을 바꿔요." : "작은 목표를 채우며 나만의 삶을 만들어보세요."}`;
     const count = life.choices.length;
     recap.innerHTML = `<div class="life-recap-heading"><div><span class="play-label">숫자에 담긴 나의 이야기</span><h2>${state.month}개월, ${count}번의 인생 선택</h2></div><button type="button" class="ml-btn" id="life-report-story">여정 돌아보기</button></div><p>${escapeHtml(life.label)} · 지금 순자산 ${escapeHtml(won(path[state.month].total * 10000))}</p>`;
     $("life-report-story").onclick = showAlbum;
@@ -333,6 +360,7 @@ const LifeJourney = (() => {
   function progressed(from) {
     if (!current || JourneyStore.current.activePage !== "dashboard") return;
     const state = JourneyStore.current;
+
     if (state.month <= from) return;
     clearTimeout(receiptTimer);
     if (state.month - from === 1) {
@@ -415,6 +443,7 @@ const LifeJourney = (() => {
       (month) =>
         month >= current.state.month && !JourneyStore.current.events.has(month),
     );
+    const next = nextPendingLifeEvent();
     const row = current.path[current.state.month];
     const choiceStatus =
       choice.accepted === null
@@ -437,7 +466,7 @@ const LifeJourney = (() => {
             ? "새로운 직장에서의 일상"
             : "나의 일과 다음 기회";
     show(
-      `<div class="game-kicker">${place === "home" ? "HOME" : "WORK"} · 지금의 생활</div><h2>${title}</h2><p>${escapeHtml(choice.label)} · ${choiceStatus}</p><dl class="life-place-wallet"><div><dt>남은 현금</dt><dd>${won(row.cash * 10000)}</dd></div><div><dt>이번 달 소득</dt><dd>${won(row.income * 10000)}</dd></div><div><dt>이번 달 지출</dt><dd>${won(row.expense * 10000)}</dd></div></dl><p class="note">이번 달 지출에는 생활비와 일회성 이벤트 비용이 함께 포함돼요.</p>${target !== undefined ? `<h3>이 장소의 다음 이야기</h3><p>${escapeHtml(EV[target].title)} · ${dates(target)}</p><p class="note">다른 장소에서 먼저 만날 선택이 있으면 그 선택부터 진행해요.</p>` : "<p>이 장소의 예정된 선택을 모두 지났어요. 지금까지의 이야기를 돌아볼 수 있어요.</p>"}<div class="buttonrow">${target !== undefined ? '<button type="button" class="btn primary" id="game-place-next">다음 인생 선택 만나기</button>' : ""}<button type="button" class="btn" id="life-place-story">나의 이야기 보기</button></div>`,
+      `<div class="game-kicker">${place === "home" ? "HOME" : "WORK"} · 지금의 생활</div><h2>${title}</h2><p>${escapeHtml(choice.label)} · ${choiceStatus}</p><dl class="life-place-wallet"><div><dt>남은 현금</dt><dd>${won(row.cash * 10000)}</dd></div><div><dt>이번 달 소득</dt><dd>${won(row.income * 10000)}</dd></div><div><dt>이번 달 지출</dt><dd>${won(row.expense * 10000)}</dd></div></dl><p class="note">이번 달 지출에는 생활비와 일회성 이벤트 비용이 함께 포함돼요.</p>${target !== undefined ? `<h3>이 장소의 다음 이야기</h3><p>${escapeHtml(EV[target].title)} · ${dates(target)}</p><p class="note">다른 장소에서 먼저 만날 선택이 있으면 그 선택부터 진행해요.</p>` : "<p>이 장소의 예정된 선택을 모두 지났어요. 지금까지의 이야기를 돌아볼 수 있어요.</p>"}<div class="buttonrow">${target !== undefined ? `<button type="button" class="btn primary" id="game-place-next">${next === 12 ? (target === 12 ? "12개월차 독립 선택 만나기" : "먼저 12개월차 독립 선택으로") : `${next}개월차 선택 만나기`}</button>` : ""}<button type="button" class="btn" id="life-place-story">나의 이야기 보기</button></div>`,
       "life-place",
     );
     if ($("game-place-next"))

@@ -20,6 +20,7 @@ from app.ai_schemas import (
     ApplyResult,
     ParseChange,
     ProposalResponse,
+    ProposalComparison,
     ExplainRequest,
     ExplainResult,
 )
@@ -205,6 +206,42 @@ async def applied(proposal, owner, session):
     }
 
 
+def compare_summaries(reference, result):
+    return {
+        "baseGoalMonth": reference.summary.goalMonth,
+        "candidateGoalMonth": result.summary.goalMonth,
+        "finalAssetsDifference": result.summary.finalNetAssets - reference.summary.finalNetAssets,
+        "shortageMonthsDifference": result.summary.shortageMonths
+        - reference.summary.shortageMonths,
+    }
+
+
+@router.get("/proposals/{proposal_id}/comparison", response_model=ProposalComparison)
+async def preview_comparison(
+    proposal_id: UUID,
+    response: Response,
+    owner: str = Depends(limited_ai_owner),
+    session: AsyncSession = Depends(get_session),
+):
+    response.headers["Cache-Control"] = "no-store"
+    proposal = await session.scalar(
+        select(AIProposal).where(AIProposal.id == str(proposal_id), AIProposal.owner_id == owner)
+    )
+    if proposal is None:
+        raise HTTPException(404, detail="PROPOSAL_NOT_FOUND")
+    if proposal.expires_at <= int(time.time()):
+        raise HTTPException(410, detail="PROPOSAL_EXPIRED")
+    base = await owned_plan(proposal.base_plan_id, owner, session)
+    reference = await calculate(base.state, 120)
+    candidate = await calculate(proposal.candidate, 120)
+    next_month = base.state["month"] + 1
+    return {
+        **compare_summaries(reference, candidate),
+        "nextMonthBaseCash": reference.monthlyResults[next_month].cash,
+        "nextMonthCandidateCash": candidate.monthlyResults[next_month].cash,
+    }
+
+
 @router.post("/proposals/{proposal_id}/apply", response_model=ApplyResult)
 async def apply_change(
     proposal_id: UUID,
@@ -227,13 +264,7 @@ async def apply_change(
     # Fixed server orchestration: no model-selected executable name, URL or arbitrary tools.
     reference = await calculate(base.state, 120)
     result = await calculate(proposal.candidate, 120)
-    comparison = {
-        "baseGoalMonth": reference.summary.goalMonth,
-        "candidateGoalMonth": result.summary.goalMonth,
-        "finalAssetsDifference": result.summary.finalNetAssets - reference.summary.finalNetAssets,
-        "shortageMonthsDifference": result.summary.shortageMonths
-        - reference.summary.shortageMonths,
-    }
+    comparison = compare_summaries(reference, result)
 
     def goal(month):
         return (

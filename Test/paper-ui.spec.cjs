@@ -207,6 +207,7 @@ test('주문·월 진행·손익 비교·새로고침·저장 목록과 본편 �
   result = await clickCommand(page, '다음 달로 +1개월', 'advance');
   assert.equal(result.run.result.invested.account.quantity, 50);
   assert.equal(result.run.result.invested.executions[0].price, 10000);
+  assert.match(await page.locator('#paperstatus').innerText(), /50주가 주당 1만 원에 매수 체결/);
   result = await clickCommand(page, '다음 달로 +1개월', 'advance');
   await paperTab(page, 'trade');
   await page.getByLabel('주문 수량 · 주').fill('20');
@@ -865,6 +866,12 @@ test('가상 뉴스 게임은 선택 미리보기·네 라운드·재시작·새
   assert.equal(await game.locator('.news-round').innerText(), '4 / 4 라운드');
   await game.getByRole('button', {name: '뉴스 게임 처음부터'}).click();
   assert.equal(await game.locator('.news-round').innerText(), '0 / 4 라운드');
+  await game.getByRole('button', {name:'전량 매도',exact:true}).click();
+  assert.match(await game.locator('.news-preview').innerText(), /남은 라운드는 현금으로 진행/);
+  await game.getByRole('button', {name:'이 선택으로 라운드 진행'}).click();
+  await game.getByRole('button', {name:'남은 결과 한 번에 보기',exact:true}).click();
+  assert.equal(await game.locator('.news-round').innerText(), '4 / 4 라운드');
+  assert.equal(await game.locator('.news-history p').count(), 4);
 });
 
 test('저장 포트폴리오에서 시작한 뉴스 게임은 원본 주문과 가격을 바꾸지 않는다', {timeout: 30000}, async t => {
@@ -1122,15 +1129,84 @@ test('새 모바일 메뉴에서 재무 입력·목표·투자 화면을 이동�
 
 test('생애 이벤트는 원본과 새 계획을 함께 저장하고 선택을 한 번만 반영한다', async (t) => {
   const page = await pageFor(t);
-  await page.evaluate(() => { closeModal(); JourneyStore.set("month",12); render(); eventPreview(12); });
+  await page.evaluate(() => {
+    closeModal();
+    mlShowPage('dashboard');
+    const start = JourneyStarts.first;
+    JourneyStore.set('start', start.initial);
+    JourneyStore.set('baseSaving', start.saving);
+    JourneyStore.set('baseRate', start.rate);
+    JourneyStore.set('goalMonths', start.months);
+    JourneyStore.set("month",12);
+    render();
+    eventPreview(12);
+  });
   const saved = page.waitForResponse(r => r.url().endsWith('/api/event-branches') && r.status() === 201);
   await page.getByRole('button', {name: '지금 독립할래요', exact: true}).click();
   const response = await saved;
   const result = await response.json();
+  assert.equal(result.run.summary.goalMonth,31);
   await page.waitForFunction(() => JourneyStore.get("events").has(12));
   assert.equal(result.plan.parentPlanId, result.basePlan.id);
   assert.equal(await page.evaluate(() => JourneyStore.get("mods").filter(c => c.type === 'once').length), 1);
   assert.equal(await page.evaluate(() => serverPlanId), result.plan.id);
+  assert.match(await page.locator('#game-choice-result').innerText(), /나만의 공간에서 살아요/);
+  assert.match(await page.locator('#game-choice-result').innerText(), /9개월 늦게 모아요/);
+  const savedPlans = await page.request.get('/api/plans').then(response => response.json());
+  assert.equal(savedPlans.find(plan => plan.id === result.basePlan.id).eventPhase, 'before');
+  assert.equal(savedPlans.find(plan => plan.id === result.plan.id).eventPhase, 'after');
+  await page.evaluate(() => openServerPlans());
+  await page.locator('#serverplans').getByText(/12개월차 · 독립 선택 전/).waitFor();
+  await page.locator('#serverplans').getByText(/12개월차 · 지금 독립할래요 선택 후/).waitFor();
+  await page.keyboard.press('Escape');
+  const independent = await page.evaluate(() => aiSnapshot());
+  let requests = 0;
+  page.on('request', request => { if (request.url().endsWith('/ai/parse-change')) requests++; });
+  await page.getByRole('button', {name: '독립 후 생활비 비교하기', exact: true}).click();
+  assert.equal(await page.getByLabel('조건 변경 요청').inputValue(),
+    '다음 달부터 월 생활비를 20만 원 줄여줘');
+  assert.deepEqual(await page.evaluate(() => aiSnapshot()), independent);
+  assert.equal(requests, 0);
+  await page.evaluate(() => {
+    closeModal();
+    JourneyStore.set('month', 30);
+    render();
+    eventPreview(30);
+  });
+  const forecast = page.getByRole('region', {name:'휴식 전 생활비 확인'});
+  assert.match(await forecast.innerText(), /현재 쓸 수 있는 현금\s+60만 원/);
+  assert.match(await forecast.innerText(), /예상 생활비 부족\s+510만 원/);
+  assert.match(await forecast.innerText(), /저축은 생활비로 자동 인출되지 않아요/);
+  const resting = page.waitForResponse(r => r.url().endsWith('/api/event-branches') && r.status() === 201);
+  await page.getByRole('button', {name:'나를 위한 휴식',exact:true}).click();
+  const restResult = await (await resting).json();
+  assert.equal(restResult.run.summary.goalMonth,42);
+  assert.equal(restResult.run.monthlyResults.slice(31,34).reduce((sum,row)=>sum+row.short,0),5100000);
+  await page.waitForFunction(id => serverPlanId === id && !serverPlanBusy, restResult.plan.id);
+  await page.getByRole('button', {name:'선택한 삶으로 한 달 살아보기',exact:true}).click();
+  await page.waitForFunction(() => JourneyStore.get('month') === 31);
+  await page.getByRole('button', {name:'독립을 미뤘다면?',exact:true}).click();
+  await page.getByRole('heading', {name:'독립하기 전으로 돌아갈까요?'}).waitFor();
+  assert.equal(await page.evaluate(() => JourneyStore.get('month')),31);
+  await page.getByRole('button', {name:'12개월차 선택 다시 하기',exact:true}).click();
+  await page.getByRole('button', {name:'조금 더 준비할래요',exact:true}).waitFor();
+  assert.equal(await page.evaluate(() => serverPlanId), result.basePlan.id);
+  const postponed = page.waitForResponse(r => r.url().endsWith('/api/event-branches') && r.status() === 201);
+  await page.getByRole('button', {name:'조금 더 준비할래요',exact:true}).click();
+  const postponedResult = await (await postponed).json();
+  assert.equal(postponedResult.run.summary.goalMonth,22);
+  await page.waitForFunction(id => serverPlanId === id && !serverPlanBusy, postponedResult.plan.id);
+  await page.evaluate(() => {
+    JourneyStore.set('month', 30);
+    render();
+    eventPreview(30);
+  });
+  assert.match(await forecast.innerText(), /예상 생활비 부족\s+0원/);
+  const alternateRest = page.waitForResponse(r => r.url().endsWith('/api/event-branches') && r.status() === 201);
+  await page.getByRole('button', {name:'나를 위한 휴식',exact:true}).click();
+  const alternateResult = await (await alternateRest).json();
+  assert.equal(alternateResult.run.summary.goalMonth,22);
+  assert.equal(alternateResult.run.monthlyResults.slice(31,34).reduce((sum,row)=>sum+row.short,0),0);
 });
 
 test('만료 세션 안내에서 새 세션을 시작해도 로컬 여정은 유지된다', async (t) => {
@@ -1353,6 +1429,7 @@ for (const width of [1440, 390]) {
     assert.equal(await page.locator('.play-scenery').evaluate(img => img.complete && img.naturalWidth > 0), true);
     await page.getByRole('button',{name:'한 달만 진행',exact:true}).click();
     assert.equal(await page.evaluate(() => JourneyStore.current.month), 1);
+    assert.equal(await page.getByRole('button',{name:'12개월차 독립 선택 만나기',exact:true}).isVisible(), true);
     assert.match(await page.locator('#game-month-receipt').innerText(), /들어온 소득/);
     await page.getByRole('button',{name:/AI로 계획 바꾸기/}).click();
     assert.equal(await page.locator('#ask').isVisible(), true);
@@ -1362,7 +1439,7 @@ for (const width of [1440, 390]) {
     assert.equal(await page.locator('#ml-page-report').isVisible(), true);
     await page.locator('.play-header-tools').getByRole('button',{name:'나의 인생',exact:true}).click();
     await page.getByRole('button',{name:'집에서 독립 선택 살펴보기',exact:true}).click();
-    await page.getByRole('button',{name:'다음 인생 선택 만나기',exact:true}).click();
+    await page.locator('#modal').getByRole('button',{name:'12개월차 독립 선택 만나기',exact:true}).click();
     assert.equal(await page.locator('#overlay').getAttribute('data-scene'), 'event');
     assert.match(await page.locator('.game-event-forecast').innerText(), /지금 계획/);
     assert.equal(await page.evaluate(() => JourneyStore.current.month), 12);

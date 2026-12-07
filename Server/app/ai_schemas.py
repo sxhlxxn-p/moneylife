@@ -51,6 +51,11 @@ class Comparison(StrictModel):
     shortageMonthsDifference: int
 
 
+class ProposalComparison(Comparison):
+    nextMonthBaseCash: CalculatedMoney
+    nextMonthCandidateCash: CalculatedMoney
+
+
 class ApplyResult(StrictModel):
     plan: PlanDetail
     run: RunDetail

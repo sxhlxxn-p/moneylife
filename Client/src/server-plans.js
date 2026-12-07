@@ -97,7 +97,14 @@ async function openServerPlans(offset = 0) {
       const name = document.createElement("strong");
       name.textContent = plan.name;
       const detail = document.createElement("span");
-      detail.textContent = `${plan.month}개월 시점 · ${new Date(plan.createdAt * 1000).toLocaleString("ko-KR")}`;
+      const event = EV[plan.eventMonth];
+      const eventLabel =
+        event && plan.eventPhase === "before"
+          ? `${plan.eventMonth}개월차 · ${plan.eventMonth === 12 ? "독립" : event.title} 선택 전`
+          : event && plan.eventPhase === "after"
+            ? `${plan.eventMonth}개월차 · ${plan.eventAccepted ? event.a : event.b} 선택 후`
+            : `${plan.month}개월 시점`;
+      detail.textContent = `${eventLabel} · ${new Date(plan.createdAt * 1000).toLocaleString("ko-KR")}`;
       button.setAttribute("aria-label", `${plan.name} · ${detail.textContent}`);
       button.append(name, detail);
       button.addEventListener("click", () => loadServerPlan(plan.id));
@@ -129,6 +136,49 @@ async function openServerPlans(offset = 0) {
     setPlanBusy(false);
   }
 }
+async function revisitIndependence() {
+  if (!serverPlanId || serverPlanBusy) return;
+  stop();
+  const snapshot = JSON.stringify(JourneyStore.snapshot());
+  const sourceId = serverPlanId;
+  setPlanBusy(true);
+  const isCurrent = showPendingDialog(
+    "독립 선택 다시 해보기",
+    "이 여정의 독립 선택 전 기록을 찾고 있어요.",
+  );
+  try {
+    const plan = await planRequest(
+      "/" + encodeURIComponent(sourceId) + "/before-independence",
+    );
+    if (!isCurrent()) return;
+    show(
+      '<h2>독립하기 전으로 돌아갈까요?</h2><p>이 여정의 12개월차 독립 선택 전 기록을 불러와 다른 결정을 해볼 수 있어요.</p><p class="dialog-note">지금까지의 진행도 남기려면 먼저 현재 여정을 저장해주세요.</p><div class="modalactions"><button class="btn" onclick="closeModal()">계속 플레이</button><button class="btn primary" id="revisit-independence-confirm" type="button">12개월차 선택 다시 하기</button></div>',
+      "plan",
+    );
+    $("revisit-independence-confirm").onclick = () => {
+      if (
+        serverPlanBusy ||
+        sourceId !== serverPlanId ||
+        snapshot !== JSON.stringify(JourneyStore.snapshot())
+      ) {
+        toast("현재 여정이 바뀌었어요. 다시 시도해주세요.");
+        return;
+      }
+      restoreServerPlan(plan);
+      eventPreview(plan.state.month);
+    };
+  } catch (error) {
+    if (isCurrent())
+      showDialogError(
+        "선택 전 여정을 불러오지 못했어요",
+        error.message,
+        revisitIndependence,
+      );
+  } finally {
+    setPlanBusy(false);
+  }
+}
+
 async function loadServerPlan(id) {
   if (serverPlanBusy) return;
   stop();

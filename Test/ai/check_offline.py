@@ -77,8 +77,16 @@ def run_checks():
             assert proposal['status'] == 'ready'
             assert len(checked(client.get('/plans'))) == 1
             assert checked(client.get('/plans/'+base['id'])) == base
+            comparison = checked(client.get('/ai/proposals/'+proposal['proposalId']+'/comparison'))
+            assert comparison['nextMonthBaseCash'] == 10200000
+            assert comparison['nextMonthCandidateCash'] == 10400000
+            assert len(checked(client.get('/plans'))) == 1
+            assert checked(client.get('/plans/'+base['id'])) == base
             checked(client.post('/ai/proposals/'+proposal['proposalId']+'/apply', json={'confirmed': False}), 422)
             result = checked(client.post('/ai/proposals/'+proposal['proposalId']+'/apply', json={'confirmed': True}))
+            assert result['comparison'] == {
+                key: comparison[key] for key in result['comparison']
+            }
             assert result['comparison'] == {'baseGoalMonth': 12, 'candidateGoalMonth': 10,
                 'finalAssetsDifference': 24000000, 'shortageMonthsDifference': 0}
             assert result['toolsExecuted'] == ['run_simulation:base', 'run_simulation:candidate', 'compare_plans']
