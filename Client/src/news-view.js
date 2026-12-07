@@ -110,6 +110,16 @@ function installNewsView(news) {
       metrics.append(card);
     }
     host.append(metrics);
+    const latest = session.history.at(-1);
+    if (latest) {
+      host.append(
+        news.el(
+          "p",
+          `방금 선택한 결과 · 주가 손익 ${news.signed(latest.stockChange)} · 생활비 부족 ${news.won(latest.shortfall)} · 순자산 ${news.won(latest.total)}`,
+          "news-round-outcome",
+        ),
+      );
+    }
     if (event) {
       news.drawRound(host, session, event, index);
     } else {

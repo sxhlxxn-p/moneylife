@@ -20,7 +20,6 @@ function installNewsRound(news) {
       news.el("div", `ROUND ${index + 1} · ${event.category}`, "eyebrow"),
       news.el("h4", event.title),
       news.el("p", event.text),
-      news.el("p", "이번 라운드의 가정: " + event.reason, "news-assumption"),
     );
     card.querySelector("h4").tabIndex = -1;
     host.append(
@@ -73,10 +72,12 @@ function installNewsRound(news) {
       );
       const chosen = results.find((row) => row.action === session.preview);
       preview.append(
-        news.el(
-          "h4",
-          NewsScenario.actions[session.preview] + " 선택 시 가정 결과",
-        ),
+        news.el("h4", NewsScenario.actions[session.preview] + " 선택하기"),
+      );
+      const details = news.el("details");
+      details.append(
+        news.el("summary", "결정 전에 가정 수치 비교"),
+        news.el("p", "이번 라운드의 가정: " + event.reason, "news-assumption"),
         news.el(
           "p",
           `매도 ${chosen.sold}주 · 가정 가격 ${news.won(session.state.price)} → ${news.won(chosen.state.price)}`,
@@ -98,7 +99,7 @@ function installNewsRound(news) {
             `${NewsScenario.actions[row.action]}: ${news.won(row.total)} · 주가 손익 ${news.signed(row.stockChange)}`,
           ),
         );
-      preview.append(
+      details.append(
         compare,
         news.el(
           "p",
@@ -106,6 +107,7 @@ function installNewsRound(news) {
           "paper-caption",
         ),
       );
+      preview.append(details);
       if (
         session.preview === "sell" &&
         session.state.quantity &&

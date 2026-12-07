@@ -154,6 +154,12 @@ test('120개월의 다섯 선택과 세 장을 실제 서버에 연결해 끝까
   await page.locator('#life-album-back').waitFor();
   assert.equal(await page.locator('#overlay').getAttribute('data-scene'),'life-album');
   assert.equal(await page.locator('.life-choice-history li').count(),5);
+  const ending = page.getByRole('region',{name:'나의 10년 돌아보기'});
+  await ending.waitFor();
+  assert.match(await ending.innerText(), /목표 최초 달성/);
+  assert.match(await ending.innerText(), /휴식 중 생활비 부족/);
+  assert.match(await ending.innerText(), /바로 쓸 수 있는 현금/);
+  assert.equal(await ending.getByRole('button',{name:'독립 선택 다시 해보기'}).isVisible(),true);
   assert.equal(await page.locator('.life-chapter-step.is-complete').count(),3);
   assert.equal(await page.locator('.ml-world').getAttribute('data-life-home'),'independent');
   assert.equal(await page.locator('.ml-world').getAttribute('data-life-work'),'newjob');
@@ -842,12 +848,16 @@ test('가상 뉴스 게임은 선택 미리보기·네 라운드·재시작·새
   const game = page.locator('#newsdemo');
   assert.match(await game.innerText(), /실제 뉴스·예측이 아니며/);
   await game.getByRole('button', {name: '보유 유지', exact: true}).click();
+  assert.equal(await game.locator('.news-preview details').getAttribute('open'),null);
+  await game.getByText('결정 전에 가정 수치 비교',{exact:true}).click();
   assert.match(await game.locator('.news-preview').innerText(), /주가 변화 손익 −6만 원/);
   assert.equal(await game.locator('.news-round').innerText(), '0 / 4 라운드');
   await game.getByRole('button', {name: '절반 매도', exact: true}).click();
+  await game.getByText('결정 전에 가정 수치 비교',{exact:true}).click();
   assert.match(await game.locator('.news-preview').innerText(), /주가 변화 손익 −3만 원/);
   await game.getByRole('button', {name: '이 선택으로 라운드 진행'}).click();
   assert.match(await game.locator('.news-history').innerText(), /절반 매도/);
+  assert.match(await game.locator('.news-round-outcome').innerText(), /방금 선택한 결과.*−3만 원/);
   assert.equal(await game.locator('.news-round').innerText(), '1 / 4 라운드');
   if (process.env.UI_SCREENSHOT_DIR) await page.locator('#modal').screenshot({path: path.join(process.env.UI_SCREENSHOT_DIR, 'news-game-mobile.png')});
   for (let i = 0; i < 3; i++) {
@@ -892,6 +902,7 @@ test('저장 포트폴리오에서 시작한 뉴스 게임은 원본 주문과 �
   await page.getByRole('button', {name: '내 투자로 뉴스 체험'}).click();
   const game = page.locator('#newsportfolio');
   await game.getByRole('button', {name: '보유 유지', exact: true}).click();
+  await game.getByText('결정 전에 가정 수치 비교',{exact:true}).click();
   assert.match(await game.locator('.news-preview').innerText(), new RegExp(await page.evaluate(value => mlFormatKoreanWon(value), expected.stockChange)));
   await game.getByRole('button', {name: '이 선택으로 라운드 진행'}).click();
   assert.equal(await page.evaluate(() => localStorage.getItem('money-life-paper-plan')), bundle.plan.id);
@@ -1422,6 +1433,8 @@ for (const width of [1440, 390]) {
     await page.route('https://fonts.googleapis.com/**',route=>route.abort());
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
+    await page.getByRole('heading',{name:'어떤 미래가 궁금한가요?'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'투자하는 미래 체험하기',exact:true}).isVisible(),true);
     await page.getByRole('button',{name:'닫기',exact:true}).click();
     assert.equal(await page.locator('body').evaluate(el => el.classList.contains('is-playing')), true);
     assert.equal(await page.locator('.ml-sidebar').isVisible(), false);
@@ -1439,6 +1452,11 @@ for (const width of [1440, 390]) {
     await page.getByRole('button',{name:/다른 미래와 비교/}).click();
     assert.equal(await page.locator('#ml-page-report').isVisible(), true);
     await page.locator('.play-header-tools').getByRole('button',{name:'나의 인생',exact:true}).click();
+    await page.getByRole('button',{name:'집에서 독립 선택 살펴보기',exact:true}).click();
+    await page.getByRole('button',{name:'생활비 조정 비교하기',exact:true}).click();
+    assert.equal(await page.getByLabel('조건 변경 요청').inputValue(),'다음 달부터 월 생활비를 ');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => JourneyStore.current.month),1);
     await page.getByRole('button',{name:'집에서 독립 선택 살펴보기',exact:true}).click();
     await page.locator('#modal').getByRole('button',{name:'12개월차 독립 선택 만나기',exact:true}).click();
     assert.equal(await page.locator('#overlay').getAttribute('data-scene'), 'event');

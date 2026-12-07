@@ -119,6 +119,39 @@ def test_http_failure_is_classified_without_echoing_provider_messages(status, co
     assert 'unit-test-key-never-print' not in str(error.value)
 
 
+@pytest.mark.parametrize('responses, headers, error_code', [
+    ((503, 200), {}, None),
+    ((503, 503), {}, 'LLM_UNAVAILABLE'),
+    ((503,), {'Retry-After': '30'}, 'LLM_UNAVAILABLE'),
+    ((429,), {}, 'LLM_RATE_LIMITED'),
+])
+def test_gemini_only_retries_temporary_503_once(responses, headers, error_code, monkeypatch):
+    monkeypatch.setenv('GEMINI_API_KEY', 'test-key')
+    monkeypatch.setenv('LLM_MODEL', 'gemini-3.1-flash-lite')
+    monkeypatch.setenv('LLM_PROVIDER', 'gemini')
+    real_client = httpx.AsyncClient
+    calls = []
+    async def no_wait(seconds):
+        assert seconds == 1
+    def handle(request):
+        status = responses[len(calls)]
+        calls.append(request.content)
+        return httpx.Response(status, headers=headers, json={'candidates': [{
+            'finishReason': 'STOP',
+            'content': {'parts': [{'text': '{"status":"unsupported","changes":[],"question":"미지원 요청"}'}]},
+        }]})
+    monkeypatch.setattr(llm.asyncio, 'sleep', no_wait)
+    monkeypatch.setattr(llm.httpx, 'AsyncClient', lambda **kwargs: real_client(transport=httpx.MockTransport(handle), **kwargs))
+    if error_code is None:
+        assert asyncio.run(llm.extract('주식 사줘', {})).status == 'unsupported'
+    else:
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(llm.extract('주식 사줘', {}))
+        assert error.value.detail == error_code
+    assert len(calls) == len(responses)
+    assert all(body == calls[0] for body in calls)
+
+
 def test_diagnostic_does_not_call_provider_unless_live_requested(monkeypatch):
     monkeypatch.setenv('OPENAI_API_KEY', 'unit-test-key')
     monkeypatch.setenv('LLM_MODEL', 'test-model')
