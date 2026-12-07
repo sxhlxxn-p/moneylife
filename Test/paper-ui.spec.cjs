@@ -147,7 +147,8 @@ test('120개월의 다섯 선택과 세 장을 실제 서버에 연결해 끝까
         await page.locator('.eventoptions button').first().click();
         await page.waitForFunction(m=>JourneyStore.current.events.has(m)&&!serverPlanBusy,month);
       }else assert.fail('Unexpected scene: '+scene);
-    }else if(await page.locator('#game-choice-result').isVisible())await page.locator('#game-choice-result button').first().click();
+    }else if(await page.locator('#game-choice-result').isVisible())
+      await page.locator('#game-choice-result').getByRole('button', {name:'선택한 삶으로 한 달 살아보기', exact:true}).click();
     else await page.locator('#ml-one-month').click();
   }
   await page.locator('#life-album-back').waitFor();
