@@ -23,9 +23,9 @@ def load_tool(name):
 def test_offline_flow_uses_real_approval_engine_and_scripted_transport():
     report = load_tool('check_offline').run_checks()
     assert report['externalApiCalls'] == 0
-    assert len(report['checks']) == 12
+    assert len(report['checks']) == 13
     assert all(check['passed'] for check in report['checks'])
-    assert report['scriptedProviderRequests'] == 14
+    assert report['scriptedProviderRequests'] == 16
 
 
 def test_preparation_exports_only_development_cases(tmp_path):

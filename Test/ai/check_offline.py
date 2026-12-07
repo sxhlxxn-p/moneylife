@@ -52,8 +52,18 @@ def run_checks():
             user = json.loads(body['contents'][0]['parts'][0]['text'])
             assert user['context']['currentMonth'] == '2026-12'
             assert user['context']['nextMonth'] == '2027-01'
-            assert user['message'] == '다음 달부터 월 저축액을 20만 원 줄여줘'
-            value = extraction([{**change(start='nextMonth'), 'field': 'monthlySaving'}])
+            saving = {**change(start='nextMonth'), 'field': 'monthlySaving'}
+            if user['context'].get('clarificationTurns'):
+                assert user['message'] == '저축은 20만 원 줄이고 생활비는 조금 늘려줘'
+                assert user['context']['clarificationTurns'] == [{
+                    'question': '생활비를 얼마나 늘릴까요?', 'answer': '생활비는 10만 원 늘려줘',
+                }]
+                value = extraction([saving, {**change(100000, 'nextMonth'), 'operation': 'add'}])
+            elif user['message'] == '저축은 20만 원 줄이고 생활비는 조금 늘려줘':
+                value = extraction([saving], 'needs_clarification', '생활비를 얼마나 늘릴까요?')
+            else:
+                assert user['message'] == '다음 달부터 월 저축액을 20만 원 줄여줘'
+                value = extraction([saving])
             return httpx.Response(200, json={'candidates': [{
                 'finishReason': 'STOP', 'content': {'parts': [
                     {'thought': True, 'text': 'omitted'},
@@ -192,6 +202,26 @@ def run_checks():
                     'planId': later['id'],
                     'message': '다음 달부터 월 저축액을 20만 원 줄여줘',
                 }))
+                clarification = checked(client.post('/ai/parse-change', json={
+                    'planId': later['id'],
+                    'message': '저축은 20만 원 줄이고 생활비는 조금 늘려줘',
+                }))
+                assert clarification['status'] == 'needs_clarification'
+                assert clarification['question'] == '생활비를 얼마나 늘릴까요?'
+                assert clarification['changes'] == [] and clarification['proposalId'] is None
+                assert checked(client.get('/plans/'+later['id'])) == later
+                clarified = checked(client.post('/ai/parse-change', json={
+                    'planId': later['id'],
+                    'clarificationId': clarification['clarificationId'],
+                    'message': '생활비는 10만 원 늘려줘',
+                }))
+                assert clarified['status'] == 'ready'
+                assert [(c['field'], c['operation'], c['amount'], c['startMonth']) for c in clarified['changes']] == [
+                    ('monthlySaving', 'subtract', 200000, '2027-01'),
+                    ('expense', 'add', 100000, '2027-01'),
+                ]
+                assert checked(client.get('/plans/'+later['id'])) == later
+                checks.append({'id': 'gemini-compound-clarification-with-partial-changes', 'passed': True})
             assert proposal['status'] == 'ready'
             assert proposal['changes'] == [{
                 'field': 'monthlySaving', 'operation': 'subtract', 'amount': 200000,
