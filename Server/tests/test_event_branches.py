@@ -38,6 +38,10 @@ def test_rejected_event_is_recorded_without_financial_changes(client, payload):
     result = client.post('/event-branches', json=command(payload, accepted=False)).json()
     assert result['plan']['state']['changes'] == []
     assert result['plan']['state']['events'] == [12]
+    path = f"/plans/{result['plan']['id']}/before-independence"
+    assert client.get(path).json() == result['basePlan']
+    client.cookies.clear()
+    assert client.get(path).status_code == 404
 
 
 def test_invalid_event_and_foreign_parent_rejected(client, payload):
@@ -49,6 +53,7 @@ def test_invalid_event_and_foreign_parent_rejected(client, payload):
     client.cookies.clear()
     body['base']['parentPlanId'] = parent
     assert client.post('/event-branches', json=body).status_code == 404
+    assert client.get(f'/plans/{parent}/before-independence').status_code == 404
 
 
 def test_engine_failure_does_not_save_either_plan(client, payload, monkeypatch):

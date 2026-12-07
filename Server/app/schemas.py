@@ -127,6 +127,12 @@ class PlanSummary(StrictModel):
     month: int
 
 
+class SavedPlanSummary(PlanSummary):
+    eventMonth: int | None = None
+    eventPhase: Literal["before", "after"] | None = None
+    eventAccepted: bool | None = None
+
+
 class PlanDetail(PlanSummary):
     state: GameState
 

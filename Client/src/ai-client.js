@@ -174,6 +174,47 @@ async function requestAIChangeTransaction(message, followup = null) {
         $("modal").querySelector(".modalactions").append(send);
       }
     } else {
+      const comparison = document.createElement("div");
+      const compareButton = document.createElement("button");
+      compareButton.type = "button";
+      compareButton.className = "btn";
+      compareButton.dataset.planAction = "ai-compare";
+      compareButton.textContent = "적용 전에 결과 비교";
+      compareButton.onclick = async () => {
+        if (serverPlanBusy) return;
+        if (JSON.stringify(aiSnapshot()) !== JSON.stringify(snapshot)) {
+          toast("현재 조건이 바뀌었어요. 변경안을 다시 요청해주세요.");
+          return;
+        }
+        const isCurrent = dialogGuard();
+        setPlanBusy(true);
+        comparison.setAttribute("aria-busy", "true");
+        comparison.textContent = "변경 전후 결과를 계산하고 있어요.";
+        try {
+          const result = await apiRequest(
+            "ai",
+            "/proposals/" +
+              encodeURIComponent(proposal.proposalId) +
+              "/comparison",
+          );
+          if (!isCurrent()) return;
+          if (JSON.stringify(aiSnapshot()) !== JSON.stringify(snapshot)) {
+            comparison.textContent =
+              "현재 조건이 바뀌었어요. 변경안을 다시 요청해주세요.";
+            return;
+          }
+          renderAIComparison(comparison, result, 120);
+          compareButton.remove();
+        } catch (error) {
+          if (isCurrent()) comparison.textContent = error.message;
+        } finally {
+          comparison.removeAttribute("aria-busy");
+          setPlanBusy(false);
+        }
+      };
+      comparison.setAttribute("role", "status");
+      $("aipreview").after(comparison);
+      $("aiapply").before(compareButton);
       if (proposal.previewDetails?.length)
         renderAIChangeDetails($("aipreview"), proposal.previewDetails);
       for (const line of proposal.previewDetails?.length

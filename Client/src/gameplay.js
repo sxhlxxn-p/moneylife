@@ -202,6 +202,15 @@ function renderGameplay(path) {
     receipt.append(warning);
   }
 }
+function nextPendingLifeEvent() {
+  return Object.keys(EV)
+    .map(Number)
+    .find(
+      (month) =>
+        month >= JourneyStore.current.month &&
+        !JourneyStore.current.events.has(month),
+    );
+}
 function openLifePlace(place) {
   if (serverPlanBusy) return;
   if (typeof LifeJourney !== "undefined" && LifeJourney.openPlace(place))
@@ -222,8 +231,9 @@ function openLifePlace(place) {
     };
     return;
   }
+  const next = nextPendingLifeEvent();
   show(
-    `<div class="game-kicker">${place === "home" ? "HOME · 독립 준비" : "WORK · 일과 미래"}</div><h2>${escapeHtml(EV[target].title)}</h2><p>${escapeHtml(EV[target].body)}</p><p class="note">${dates(target)}에 만나는 선택입니다. 앞서 결정하지 않은 이벤트가 있다면 그 선택부터 진행해요.</p><button class="btn primary" id="game-place-next">다음 인생 선택 만나기</button>`,
+    `<div class="game-kicker">${place === "home" ? "HOME · 독립 준비" : "WORK · 일과 미래"}</div><h2>${escapeHtml(EV[target].title)}</h2><p>${escapeHtml(EV[target].body)}</p><p class="note">${dates(target)}에 만나는 선택입니다. 앞서 결정하지 않은 이벤트가 있다면 그 선택부터 진행해요.</p><button class="btn primary" id="game-place-next">${next === 12 ? (target === 12 ? "12개월차 독립 선택 만나기" : "먼저 12개월차 독립 선택으로") : `${next}개월차 선택 만나기`}</button>`,
   );
   $("game-place-next").onclick = () => {
     closeModal();
@@ -273,6 +283,8 @@ function showChoiceResult(reference, candidate, eventMonth, accepted) {
     card.append(caption, amount);
     metrics.append(card);
   }
+  if (typeof MoneyLifeStory !== "undefined")
+    body.textContent = `${MoneyLifeStory.choiceOutcome(eventMonth, accepted, JourneyStore.snapshot(), LifeEventCatalog)}. 다음 달부터 반영돼요.`;
   const actions = document.createElement("div"),
     nextButton = document.createElement("button"),
     compareButton = document.createElement("button");
@@ -285,6 +297,35 @@ function showChoiceResult(reference, candidate, eventMonth, accepted) {
   compareButton.textContent = "계획 비교";
   compareButton.setAttribute("aria-label", "두 미래 비교하기");
   compareButton.onclick = compare;
+  if (eventMonth === 12 && accepted) {
+    const baseMonth = mlGoalMonth(reference);
+    const changedMonth = mlGoalMonth(candidate);
+    const delay = changedMonth - baseMonth;
+    const goalChange =
+      baseMonth >= 0 && changedMonth >= 0 && delay > 0
+        ? `현재 조건에서는 목표 금액을 ${delay}개월 늦게 모아요.`
+        : baseMonth >= 0 && changedMonth < 0
+          ? "현재 조건에서는 10년 안에 목표에 도달하지 못해요."
+          : "";
+    body.textContent = [
+      "다음 달부터 나만의 공간에서 살아요. 이사비가 나가고 월 생활비가 늘어요.",
+      goalChange,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const savingsButton = document.createElement("button");
+    savingsButton.type = "button";
+    savingsButton.className = "ml-btn";
+    savingsButton.dataset.planAction = "ai-ask";
+    savingsButton.textContent = "독립 후 생활비 비교하기";
+    savingsButton.title =
+      "생활비를 20만 원 줄이면 목표를 얼마나 앞당길 수 있을까요?";
+    savingsButton.onclick = () => {
+      $("ask").value = "다음 달부터 월 생활비를 20만 원 줄여줘";
+      openAIEditor();
+    };
+    actions.append(savingsButton);
+  }
   actions.append(nextButton, compareButton);
   panel.append(title, body, metrics, actions);
   panel.scrollIntoView({ behavior: "smooth", block: "nearest" });

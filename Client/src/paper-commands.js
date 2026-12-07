@@ -61,6 +61,22 @@ function installPaperCommands(paper) {
       if (request.action === "create") paper.activeTab = "trade";
       paper.remember(result);
       paper.queue.clear(request.body.requestId);
+      const executions =
+        request.action === "advance"
+          ? result.run.result.invested.executions.filter(
+              (entry) =>
+                entry.executionMonth === result.plan.month &&
+                entry.status === "filled",
+            )
+          : [];
+      const advanceMessage = executions.length
+        ? executions
+            .map(
+              ({ order, price }) =>
+                `예약한 ${order.quantity}주가 주당 ${paper.won(price)}에 ${order.side === "buy" ? "매수" : "매도"} 체결됐어요.`,
+            )
+            .join(" ")
+        : "월 진행 결과와 체결 기록을 저장했어요.";
       paper.message(
         request.action === "conditions"
           ? "생활 조건을 변경한 새 사본을 저장했어요. 다음 달부터 반영됩니다."
@@ -69,7 +85,7 @@ function installPaperCommands(paper) {
             : request.action === "orders"
               ? "주문을 예약했어요. 다음 달로 진행하면 체결 여부를 확인할 수 있어요."
               : request.action === "advance"
-                ? "월 진행 결과와 체결 기록을 저장했어요."
+                ? advanceMessage
                 : "투자 연습을 시작했어요. 큰 금액은 억·만 단위로 나누어 보여드려요.",
       );
       $("paperentry-status").textContent =

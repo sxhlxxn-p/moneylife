@@ -1,4 +1,19 @@
 function installNewsRound(news) {
+  function commitRounds(host, session, actions) {
+    for (const action of actions) {
+      const event = NewsScenario.events[session.history.length];
+      const result = NewsScenario.play(session.state, event.id, action);
+      session.history.push(result);
+      session.state = result.state;
+    }
+    session.preview = null;
+    session.requestId = null;
+    session.savedChoices = null;
+    session.status = "";
+    news.save(session);
+    news.draw(host, session);
+    host.querySelector(".news-headline h4, .news-finish")?.focus();
+  }
   news.drawRound = function (host, session, event, index) {
     const card = news.el("article", undefined, "news-headline");
     card.append(
@@ -30,7 +45,7 @@ function installNewsRound(news) {
       choices.append(choice);
     }
     host.append(choices);
-    if (!session.state.quantity)
+    if (!session.state.quantity) {
       host.append(
         news.el(
           "p",
@@ -38,6 +53,18 @@ function installNewsRound(news) {
           "paper-caption",
         ),
       );
+      if (index < NewsScenario.events.length - 1) {
+        host.append(
+          news.button("남은 결과 한 번에 보기", () =>
+            commitRounds(
+              host,
+              session,
+              NewsScenario.events.slice(index).map(() => "hold"),
+            ),
+          ),
+        );
+      }
+    }
     if (session.preview) {
       const preview = news.el("div", undefined, "news-preview");
       preview.tabIndex = -1;
@@ -79,23 +106,21 @@ function installNewsRound(news) {
           "paper-caption",
         ),
       );
-      const confirm = news.button("이 선택으로 라운드 진행", () => {
-        // Recompute from the current state; a preview never changes money.
-        const result = NewsScenario.play(
-          session.state,
-          event.id,
-          session.preview,
+      if (
+        session.preview === "sell" &&
+        session.state.quantity &&
+        index < NewsScenario.events.length - 1
+      )
+        preview.append(
+          news.el(
+            "p",
+            "전량 매도하면 남은 라운드는 현금으로 진행해요. 소득과 생활비 변화는 계속 반영돼요.",
+            "paper-caption",
+          ),
         );
-        session.history.push(result);
-        session.state = result.state;
-        session.preview = null;
-        session.requestId = null;
-        session.savedChoices = null;
-        session.status = "";
-        news.save(session);
-        news.draw(host, session);
-        host.querySelector(".news-headline h4, .news-finish")?.focus();
-      });
+      const confirm = news.button("이 선택으로 라운드 진행", () =>
+        commitRounds(host, session, [session.preview]),
+      );
       confirm.classList.add("primary");
       preview.append(confirm);
       host.append(preview);
