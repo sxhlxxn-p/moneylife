@@ -91,11 +91,7 @@ def facts_for(comparison):
 
 
 async def generate(comparison, fallback):
-    if (
-        not os.getenv("OPENAI_API_KEY")
-        or not os.getenv("LLM_MODEL")
-        or os.getenv("LLM_PROVIDER", "openai") != "openai"
-    ):
+    if not llm.configuration_status()["configured"]:
         return {
             "text": fallback,
             "source": "template",
