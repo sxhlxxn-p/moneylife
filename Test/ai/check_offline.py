@@ -35,6 +35,31 @@ def run_checks():
     scripted, requests, checks = deque(), [], []
 
     def provider(request):
+        gemini_url = (
+            'https://generativelanguage.googleapis.com/v1beta/models/'
+            'gemini-3.1-flash-lite:generateContent'
+        )
+        if str(request.url) == gemini_url:
+            assert request.headers['x-goog-api-key'] == 'offline-gemini'
+            assert 'authorization' not in request.headers
+            body = json.loads(request.content)
+            requests.append(body)
+            config = body['generationConfig']
+            assert config['responseMimeType'] == 'application/json'
+            assert config['responseJsonSchema']['properties']['changes']
+            prompt = body['systemInstruction']['parts'][0]['text']
+            assert '"nextMonth"로 출력' in prompt
+            user = json.loads(body['contents'][0]['parts'][0]['text'])
+            assert user['context']['currentMonth'] == '2026-12'
+            assert user['context']['nextMonth'] == '2027-01'
+            assert user['message'] == '다음 달부터 월 저축액을 20만 원 줄여줘'
+            value = extraction([{**change(start='nextMonth'), 'field': 'monthlySaving'}])
+            return httpx.Response(200, json={'candidates': [{
+                'finishReason': 'STOP', 'content': {'parts': [
+                    {'thought': True, 'text': 'omitted'},
+                    {'text': json.dumps(value), 'thoughtSignature': 'offline'},
+                ]},
+            }]})
         if str(request.url) != 'https://api.openai.com/v1/responses':
             raise AssertionError('Unexpected provider URL; no network request is permitted.')
         body = json.loads(request.content)
@@ -155,6 +180,25 @@ def run_checks():
                                'comparison': approved['comparison']})
             assert not scripted
             assert checked(client.get('/plans/'+base['id'])) == base
+
+            later_input = {'state': {**base_input['state'], 'month': 2}}
+            later = checked(client.post('/plans', json=later_input), 201)
+            with patch.dict(os.environ, {
+                'LLM_PROVIDER': 'gemini',
+                'LLM_MODEL': 'gemini-3.1-flash-lite',
+                'GEMINI_API_KEY': 'offline-gemini',
+            }):
+                proposal = checked(client.post('/ai/parse-change', json={
+                    'planId': later['id'],
+                    'message': '다음 달부터 월 저축액을 20만 원 줄여줘',
+                }))
+            assert proposal['status'] == 'ready'
+            assert proposal['changes'] == [{
+                'field': 'monthlySaving', 'operation': 'subtract', 'amount': 200000,
+                'startMonth': '2027-01', 'endMonth': None,
+            }]
+            assert proposal['previewDetails'][0]['startMonth'] == '2027-01'
+            checks.append({'id': 'gemini-next-game-month', 'passed': True})
     return {'kind': 'offline-integration-check', 'externalApiCalls': 0,
             'scriptedProviderRequests': len(requests), 'checks': checks,
             'limitations': ['Scripted provider responses do not measure language understanding or model quality.',

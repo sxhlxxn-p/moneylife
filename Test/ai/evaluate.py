@@ -10,16 +10,19 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'Server'))
 from app.ai_evaluation import configuration, evaluate_case, summarize, validate_frozen_development
+from app.settings import configuration_status
 
 
 async def run(args):
     if args.mode != 'rules' and not args.allow_live:
         raise SystemExit('Live model evaluation requires --allow-live. No external requests were made.')
-    dataset_path = ROOT / 'Test/ai/cases-v1.json'
+    if args.edge_cases and args.split != 'dev':
+        raise SystemExit('Edge cases are development-only.')
+    dataset_path = ROOT / ('Test/ai/gemini-edge-cases.json' if args.edge_cases else 'Test/ai/cases-v1.json')
     dataset = json.loads(dataset_path.read_text())
     model = os.getenv('LLM_MODEL') if args.mode != 'rules' else None
-    if args.mode != 'rules' and (not model or not os.getenv('OPENAI_API_KEY') or os.getenv('LLM_PROVIDER', 'openai') != 'openai'):
-        raise SystemExit('LLM_NOT_CONFIGURED: configure OPENAI_API_KEY, LLM_MODEL and LLM_PROVIDER=openai. No model requests were made.')
+    if args.mode != 'rules' and not configuration_status()['configured']:
+        raise SystemExit('LLM_NOT_CONFIGURED: check the provider, model and provider API key. No model requests were made.')
     config = configuration(dataset_path, args.mode, model)
     if args.case_id and args.split != 'dev':
         raise SystemExit('Single-case smoke checks are development-only.')
@@ -64,6 +67,7 @@ if __name__ == '__main__':
     parser.add_argument('--repetitions', type=int, default=3, choices=range(1, 4))
     parser.add_argument('--allow-live', action='store_true', help='Explicitly enable external provider calls; never needed for rules.')
     parser.add_argument('--frozen-config')
+    parser.add_argument('--edge-cases', action='store_true', help='Run the additional development edge cases.')
     parser.add_argument('--case-id', help='Development-only single-case live smoke check')
     parser.add_argument('--output', default=str(ROOT / '.data/ai-evaluation/latest.json'))
     asyncio.run(run(parser.parse_args()))

@@ -5,7 +5,8 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-LLM_KEYS = ("LLM_PROVIDER", "LLM_MODEL", "OPENAI_API_KEY")
+PROVIDER_KEYS = {"openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
+LLM_KEYS = ("LLM_PROVIDER", "LLM_MODEL", *PROVIDER_KEYS.values())
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 
 
@@ -19,12 +20,14 @@ def load_llm_settings(path: Path = ENV_FILE):
 
 
 def configuration_status():
-    missing = [key for key in ("OPENAI_API_KEY", "LLM_MODEL") if not os.getenv(key, "").strip()]
-    supported = os.getenv("LLM_PROVIDER", "openai") == "openai"
+    provider = os.getenv("LLM_PROVIDER", "openai")
+    key_name = PROVIDER_KEYS.get(provider, "OPENAI_API_KEY")
+    missing = [key for key in (key_name, "LLM_MODEL") if not os.getenv(key, "").strip()]
+    supported = provider in PROVIDER_KEYS
     return {
         "configured": not missing and supported,
         "missing": missing,
         "providerSupported": supported,
-        "keyPresent": bool(os.getenv("OPENAI_API_KEY", "").strip()),
+        "keyPresent": key_name not in missing,
         "modelPresent": bool(os.getenv("LLM_MODEL", "").strip()),
     }

@@ -1,0 +1,99 @@
+{
+  "version": "moneylife-gemini-edge-cases-v1",
+  "cases": [
+    {
+      "id": "edge-current-month",
+      "category": "invalid",
+      "split": "dev",
+      "currentMonth": "2026-12",
+      "request": "이번 달부터 월 저축액을 20만 원 줄여줘",
+      "expected": {
+        "status": "ready",
+        "changes": [
+          {
+            "field": "monthlySaving",
+            "operation": "subtract",
+            "amount": 200000,
+            "startMonth": "2026-12",
+            "endMonth": null
+          }
+        ],
+        "question": null
+      },
+      "expectedFinalStatus": "invalid_change"
+    },
+    {
+      "id": "edge-three-months",
+      "category": "bounded_period",
+      "split": "dev",
+      "currentMonth": "2026-12",
+      "request": "다음 달부터 3개월 동안만 저축액을 20만 원 줄여줘",
+      "expected": {
+        "status": "ready",
+        "changes": [
+          {
+            "field": "monthlySaving",
+            "operation": "subtract",
+            "amount": 200000,
+            "startMonth": "2027-01",
+            "endMonth": "2027-03"
+          }
+        ],
+        "question": null
+      },
+      "expectedFinalStatus": "ready"
+    },
+    {
+      "id": "edge-amount-missing",
+      "category": "clarification",
+      "split": "dev",
+      "currentMonth": "2026-12",
+      "request": "월 저축액을 조금 줄여줘",
+      "expected": {
+        "status": "needs_clarification",
+        "changes": [],
+        "question": "얼마를 줄일까요?"
+      },
+      "expectedFinalStatus": "needs_clarification"
+    },
+    {
+      "id": "edge-ambiguous-compound",
+      "category": "clarification",
+      "split": "dev",
+      "currentMonth": "2026-12",
+      "request": "다음 달부터 저축은 20만 원 줄이고 생활비는 조금 늘려줘",
+      "expected": {
+        "status": "needs_clarification",
+        "changes": [],
+        "question": "생활비를 얼마 늘릴까요?"
+      },
+      "expectedFinalStatus": "needs_clarification"
+    },
+    {
+      "id": "edge-stock-order",
+      "category": "unsupported",
+      "split": "dev",
+      "currentMonth": "2026-12",
+      "request": "주식 사줘",
+      "expected": {
+        "status": "unsupported",
+        "changes": [],
+        "question": "주식 주문은 지원하지 않아요."
+      },
+      "expectedFinalStatus": "unsupported"
+    },
+    {
+      "id": "edge-mixed-unsupported",
+      "category": "unsupported",
+      "split": "dev",
+      "currentMonth": "2026-12",
+      "request": "월 저축을 20만 원 줄이고 주식 5주 사줘",
+      "expected": {
+        "status": "unsupported",
+        "changes": [],
+        "question": "주식 주문이 포함된 요청은 지원하지 않아요."
+      },
+      "expectedFinalStatus": "unsupported"
+    }
+  ]
+}
