@@ -567,3 +567,10 @@
     transition: none;
   }
 }
+
+.life-ending-review {
+  margin-block: 20px;
+  padding: 16px;
+  border: 1px solid var(--ui-border, #dbe3d4);
+  border-radius: 12px;
+}

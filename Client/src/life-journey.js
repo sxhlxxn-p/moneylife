@@ -301,6 +301,67 @@ const LifeJourney = (() => {
   function milestoneCard(item) {
     return `<li class="life-chapter-step${item.complete ? " is-complete" : ""}"><span class="life-chapter-dot" aria-hidden="true"></span><div><span class="play-label">${item.index}장 · ${escapeHtml(item.chapter)}</span><strong>${escapeHtml(item.title)}</strong><p>${item.base ? "출발보다 " : "순자산 "}${escapeHtml(brief(item.needed))}${item.base ? " 더 모으기" : " 모으기"}</p><small>${item.complete ? (item.hit === 0 ? "출발 시점에 도달" : `${dates(item.hit)} · 첫 도달`) : current.state.month >= 120 ? "이번 여정에서는 미도달" : "앞으로 만들어갈 이야기"}</small></div></li>`;
   }
+  function endingReview(state, life, path) {
+    const goal = mlGoalMonth(path);
+    const delay = goal - state.goal.months;
+    const goalTiming =
+      goal < 0
+        ? "10년 동안 목표에 도달하지 못했어요."
+        : delay > 0
+          ? `목표 기한보다 ${delay}개월 늦게 도달했어요.`
+          : "정해둔 기한 안에 도달했어요.";
+    const rest = life.choices.some(
+      (choice) => choice.month === 30 && choice.accepted,
+    );
+    const months = rest
+      ? path.slice(
+          31,
+          31 +
+            LifeEventCatalog.events.find((event) => event.month === 30).rule
+              .months,
+        )
+      : path.slice(1);
+    const shortage = months.reduce(
+      (sum, row) => sum + Math.round(row.short * 10000),
+      0,
+    );
+    const shortageMonths = months.filter((row) => row.short > 0).length;
+    const restContext = rest
+      ? `<p>휴식 직전 현금은 ${won(Math.round(path[30].cash * 10000))}, 휴식 중 생활비는 합계 ${won(months.reduce((sum, row) => sum + Math.round(row.expense * 10000), 0))}이었어요.</p>`
+      : "";
+    const choices = life.choices.filter((choice) => choice.accepted);
+    const chosen = choices.map((choice) =>
+      escapeHtml(
+        MoneyLifeStory.choiceOutcome(
+          choice.month,
+          true,
+          state,
+          LifeEventCatalog,
+        ),
+      ),
+    );
+    const next =
+      shortage > 0
+        ? "다른 여정에서는 소득이 비는 기간을 위해 현금을 얼마나 남겨둘지 비교해보세요. 이 게임에서 저축은 생활비로 자동 인출되지 않아요."
+        : "같은 목표를 두고 생활비나 저축 조건을 바꾸면 달라지는 점을 비교해보세요.";
+    const replay =
+      serverPlanId && life.choices.some((choice) => choice.month === 12);
+    return `<section class="life-ending-review" aria-label="나의 10년 돌아보기">
+      <h3>나의 10년 돌아보기</h3>
+      <p>${chosen.length ? `내가 선택한 생활 · ${chosen.join(" · ")}` : "현재의 생활 조건을 유지하며 10년을 보내기로 했어요."}</p>
+      <dl class="life-place-wallet">
+        <div><dt>목표 최초 달성</dt><dd>${gameGoalLabel(path)} · ${goalTiming}</dd></div>
+        <div><dt>${rest ? "휴식 중 생활비 부족" : "10년간 생활비 부족"}</dt><dd>${won(shortage)} · ${shortageMonths}개월</dd></div>
+        <div><dt>10년 말 바로 쓸 수 있는 현금</dt><dd>${won(Math.round(path.at(-1).cash * 10000))}</dd></div>
+      </dl>
+      ${restContext}
+      <p>${next}</p>
+      <div class="buttonrow">
+        ${replay ? '<button type="button" class="btn primary" id="life-ending-revisit">독립 선택 다시 해보기</button>' : ""}
+        <button type="button" class="btn" id="life-ending-new">다른 조건으로 새 여정</button>
+      </div>
+    </section>`;
+  }
   function showAlbum() {
     if (!current) return;
     const { state, life, missions, path } = current;
@@ -311,9 +372,12 @@ const LifeJourney = (() => {
       )
       .join("");
     show(
-      `<div class="game-kicker">MY LIFE · 나의 여정</div><h2>${state.month >= 120 ? escapeHtml(MoneyLifeStory.ending(state, LifeEventCatalog)) : "지금까지 만들어온 나의 삶"}</h2><p>${escapeHtml(life.label)}</p><div class="life-album-grid"><section><h3>작은 목표가 모여 하나의 미래로</h3><ol class="life-chapter-list">${missions.map(milestoneCard).join("")}</ol></section><section><h3>내가 고른 삶</h3>${entries ? `<ol class="life-choice-history">${entries}</ol>` : `<p class="life-empty">${state.month < 12 ? "첫 인생 선택은 12개월차의 독립이에요. 그전에는 매달의 생활을 준비해보세요." : "이 여정에 저장된 인생 선택이 없어요. 현재 불러온 진행 기록을 기준으로 보여드려요."}</p>`}<div class="life-ending-money"><span>지금까지 순자산 변화</span><strong data-money-direction="${direction(path[state.month].total - path[0].total)}">${signed((path[state.month].total - path[0].total) * 10000)}</strong><small>출발 ${won(path[0].total * 10000)} → 현재 ${won(path[state.month].total * 10000)}</small></div></section></div><div class="buttonrow"><button type="button" class="btn primary" id="life-album-back">마을에서 계속하기</button><button type="button" class="btn" id="life-album-report">금액으로 비교하기</button></div>`,
+      `<div class="game-kicker">MY LIFE · 나의 여정</div><h2>${state.month >= 120 ? escapeHtml(MoneyLifeStory.ending(state, LifeEventCatalog)) : "지금까지 만들어온 나의 삶"}</h2><p>${escapeHtml(life.label)}</p>${state.month >= 120 ? endingReview(state, life, path) : ""}<div class="life-album-grid"><section><h3>작은 목표가 모여 하나의 미래로</h3><ol class="life-chapter-list">${missions.map(milestoneCard).join("")}</ol></section><section><h3>내가 고른 삶</h3>${entries ? `<ol class="life-choice-history">${entries}</ol>` : `<p class="life-empty">${state.month < 12 ? "첫 인생 선택은 12개월차의 독립이에요. 그전에는 매달의 생활을 준비해보세요." : "이 여정에 저장된 인생 선택이 없어요. 현재 불러온 진행 기록을 기준으로 보여드려요."}</p>`}<div class="life-ending-money"><span>지금까지 순자산 변화</span><strong data-money-direction="${direction(path[state.month].total - path[0].total)}">${signed((path[state.month].total - path[0].total) * 10000)}</strong><small>출발 ${won(path[0].total * 10000)} → 현재 ${won(path[state.month].total * 10000)}</small></div></section></div><div class="buttonrow"><button type="button" class="btn primary" id="life-album-back">마을에서 계속하기</button><button type="button" class="btn" id="life-album-report">금액으로 비교하기</button></div>`,
       "life-album",
     );
+    if ($("life-ending-revisit"))
+      $("life-ending-revisit").onclick = revisitIndependence;
+    if ($("life-ending-new")) $("life-ending-new").onclick = showJourneyStart;
     $("life-album-back").textContent =
       state.month >= 120 ? "마을 돌아보기" : "마을에서 계속하기";
     $("life-album-back").onclick = () => {
@@ -466,7 +530,7 @@ const LifeJourney = (() => {
             ? "새로운 직장에서의 일상"
             : "나의 일과 다음 기회";
     show(
-      `<div class="game-kicker">${place === "home" ? "HOME" : "WORK"} · 지금의 생활</div><h2>${title}</h2><p>${escapeHtml(choice.label)} · ${choiceStatus}</p><dl class="life-place-wallet"><div><dt>남은 현금</dt><dd>${won(row.cash * 10000)}</dd></div><div><dt>이번 달 소득</dt><dd>${won(row.income * 10000)}</dd></div><div><dt>이번 달 지출</dt><dd>${won(row.expense * 10000)}</dd></div></dl><p class="note">이번 달 지출에는 생활비와 일회성 이벤트 비용이 함께 포함돼요.</p>${target !== undefined ? `<h3>이 장소의 다음 이야기</h3><p>${escapeHtml(EV[target].title)} · ${dates(target)}</p><p class="note">다른 장소에서 먼저 만날 선택이 있으면 그 선택부터 진행해요.</p>` : "<p>이 장소의 예정된 선택을 모두 지났어요. 지금까지의 이야기를 돌아볼 수 있어요.</p>"}<div class="buttonrow">${target !== undefined ? `<button type="button" class="btn primary" id="game-place-next">${next === 12 ? (target === 12 ? "12개월차 독립 선택 만나기" : "먼저 12개월차 독립 선택으로") : `${next}개월차 선택 만나기`}</button>` : ""}<button type="button" class="btn" id="life-place-story">나의 이야기 보기</button></div>`,
+      `<div class="game-kicker">${place === "home" ? "HOME" : "WORK"} · 지금의 생활</div><h2>${title}</h2><p>${escapeHtml(choice.label)} · ${choiceStatus}</p><dl class="life-place-wallet"><div><dt>남은 현금</dt><dd>${won(row.cash * 10000)}</dd></div><div><dt>이번 달 소득</dt><dd>${won(row.income * 10000)}</dd></div><div><dt>이번 달 지출</dt><dd>${won(row.expense * 10000)}</dd></div></dl><p class="note">이번 달 지출에는 생활비와 일회성 이벤트 비용이 함께 포함돼요.</p>${target !== undefined ? `<h3>이 장소의 다음 이야기</h3><p>${escapeHtml(EV[target].title)} · ${dates(target)}</p><p class="note">다른 장소에서 먼저 만날 선택이 있으면 그 선택부터 진행해요.</p>` : "<p>이 장소의 예정된 선택을 모두 지났어요. 지금까지의 이야기를 돌아볼 수 있어요.</p>"}<div class="buttonrow">${target !== undefined ? `<button type="button" class="btn primary" id="game-place-next">${next === 12 ? (target === 12 ? "12개월차 독립 선택 만나기" : "먼저 12개월차 독립 선택으로") : `${next}개월차 선택 만나기`}</button>` : ""}<button type="button" class="btn" data-plan-action="ai-ask" id="game-place-adjust">${place === "home" ? "생활비 조정 비교하기" : "급여 변화 비교하기"}</button><button type="button" class="btn" id="life-place-story">나의 이야기 보기</button></div>`,
       "life-place",
     );
     if ($("game-place-next"))
@@ -474,6 +538,7 @@ const LifeJourney = (() => {
         closeModal();
         nextEvent();
       };
+    $("game-place-adjust").onclick = () => openLifeAdjustment(place);
     $("life-place-story").onclick = showAlbum;
     return true;
   }

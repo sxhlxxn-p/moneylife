@@ -9,6 +9,7 @@ function gameGoalLabel(path) {
 const JourneyStarts = {
   first: {
     title: "첫 월급으로 시작하기",
+    question: "첫 목돈을 모으면서 독립할 수 있을까요?",
     description: "월 소득 250만 · 생활비 160만 · 자산 1,000만 원",
     initial: {
       name: "첫 월급, 첫 번째 미래",
@@ -27,6 +28,7 @@ const JourneyStarts = {
   },
   home: {
     title: "독립 자금 모아보기",
+    question: "나만의 공간을 마련하고 생활비를 감당할 수 있을까요?",
     description: "월 소득 300만 · 생활비 180만 · 자산 1,500만 원",
     initial: {
       name: "나만의 공간을 향해",
@@ -48,26 +50,30 @@ function showJourneyStart() {
   const continuing =
     JourneyStore.current.month > 0 || JourneyStore.current.logs.length > 0;
   show(`<div class="game-kicker">MONEY LIFE · 나의 출발</div>
-    <h2>내 선택으로 살아보는 앞으로의 10년.</h2>
-    <p>출발 조건을 고르고 시간을 시작하세요. 인생의 갈림길에서 선택하고, 달라지는 미래를 비교해요.</p>
-    <ol class="experience-start-steps" aria-label="게임 진행 방법"><li>조건 선택</li><li>자동 진행</li><li>이벤트 선택</li></ol>
+    <h2>어떤 미래가 궁금한가요?</h2>
+    <p>첫 월급으로 시작해 독립이나 휴식을 미리 선택해 보세요. 내가 원하는 생활을 하려면 무엇을 준비해야 하는지 10년의 결과로 확인할 수 있어요.</p>
+    <ol class="experience-start-steps" aria-label="게임 진행 방법"><li>미래 선택</li><li>한 달씩 생활</li><li>다른 선택과 비교</li></ol>
     <div class="game-starts">${Object.entries(JourneyStarts)
       .map(
         ([id, start]) =>
-          `<button class="game-start-card" data-start="${id}"><span>${mlIcon(id === "first" ? "work" : "home")}</span><strong>${start.title}</strong><small>${start.description
+          `<button class="game-start-card" data-start="${id}"><span>${mlIcon(id === "first" ? "work" : "home")}</span><strong>${start.title}</strong><small>${escapeHtml(start.question)}</small><small>${start.description
             .split(" · ")
             .map((part) => `<span>${escapeHtml(part)}</span>`)
             .join("")}</small><em>${start.goal} →</em></button>`,
       )
       .join("")}</div>
-    <p class="note">위 두 출발은 체험용 가정입니다. 실제 내 조건은 직접 입력할 수 있어요. 투자 연습은 은행에서 별도로 시작해요.</p>
-    <div class="buttonrow"><button class="btn ${continuing ? "" : "primary"}" id="game-own-start">내 조건 직접 입력</button><button class="btn ${continuing ? "primary" : ""}" id="game-continue">${continuing ? "진행 중인 여정 이어하기" : "현재 조건으로 마을 둘러보기"}</button></div>`);
+    <p class="note">위 두 출발은 체험용 가정입니다. 실제 내 조건은 직접 입력할 수 있어요. 투자를 해보고 싶다면 현재 여정을 두고 별도 연습을 열 수 있어요.</p>
+    <div class="buttonrow"><button class="btn ${continuing ? "" : "primary"}" id="game-own-start">내 조건 직접 입력</button><button type="button" class="btn" id="game-investment-start">투자하는 미래 체험하기</button><button class="btn ${continuing ? "primary" : ""}" id="game-continue">${continuing ? "진행 중인 여정 이어하기" : "현재 조건으로 마을 둘러보기"}</button></div>`);
   document.querySelectorAll("[data-start]").forEach((button) => {
     button.onclick = () => confirmJourneyStart(button.dataset.start);
   });
   $("game-own-start").onclick = () => {
     closeModal();
     mlShowPage("finance");
+  };
+  $("game-investment-start").onclick = () => {
+    closeModal();
+    PaperTrading.open();
   };
   $("game-continue").onclick = closeModal;
 }
@@ -211,6 +217,20 @@ function nextPendingLifeEvent() {
         !JourneyStore.current.events.has(month),
     );
 }
+function openLifeAdjustment(place) {
+  if (serverPlanBusy) return;
+  if (JourneyStore.current.month >= 120) {
+    toast(
+      "완료한 여정의 조건을 바꾸려면 이전 기록을 불러오거나 새 여정을 시작해주세요.",
+    );
+    return;
+  }
+  $("ask").value =
+    place === "home" ? "다음 달부터 월 생활비를 " : "다음 달부터 월 소득을 ";
+  openAIEditor();
+  $("ask").focus();
+  $("ask").setSelectionRange($("ask").value.length, $("ask").value.length);
+}
 function openLifePlace(place) {
   if (serverPlanBusy) return;
   if (typeof LifeJourney !== "undefined" && LifeJourney.openPlace(place))
@@ -233,8 +253,9 @@ function openLifePlace(place) {
   }
   const next = nextPendingLifeEvent();
   show(
-    `<div class="game-kicker">${place === "home" ? "HOME · 독립 준비" : "WORK · 일과 미래"}</div><h2>${escapeHtml(EV[target].title)}</h2><p>${escapeHtml(EV[target].body)}</p><p class="note">${dates(target)}에 만나는 선택입니다. 앞서 결정하지 않은 이벤트가 있다면 그 선택부터 진행해요.</p><button class="btn primary" id="game-place-next">${next === 12 ? (target === 12 ? "12개월차 독립 선택 만나기" : "먼저 12개월차 독립 선택으로") : `${next}개월차 선택 만나기`}</button>`,
+    `<div class="game-kicker">${place === "home" ? "HOME · 독립 준비" : "WORK · 일과 미래"}</div><h2>${escapeHtml(EV[target].title)}</h2><p>${escapeHtml(EV[target].body)}</p><p class="note">${dates(target)}에 만나는 선택입니다. 앞서 결정하지 않은 이벤트가 있다면 그 선택부터 진행해요.</p><button class="btn primary" id="game-place-next">${next === 12 ? (target === 12 ? "12개월차 독립 선택 만나기" : "먼저 12개월차 독립 선택으로") : `${next}개월차 선택 만나기`}</button><button class="btn" type="button" data-plan-action="ai-ask" id="game-place-adjust">${place === "home" ? "생활비 조정 비교하기" : "급여 변화 비교하기"}</button>`,
   );
+  $("game-place-adjust").onclick = () => openLifeAdjustment(place);
   $("game-place-next").onclick = () => {
     closeModal();
     nextEvent();

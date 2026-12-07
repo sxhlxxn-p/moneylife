@@ -1,5 +1,6 @@
 """Structured extraction through an external LLM."""
 
+import asyncio
 import json
 import os
 import time
@@ -132,16 +133,22 @@ async def call_response(
         body = gemini_body(body)
     started = time.perf_counter()
     try:
-        async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-            response = await client.post(
-                url,
-                json=body,
-                headers=headers,
-            )
+        async with (
+            asyncio.timeout(timeout if provider == "gemini" else None),
+            httpx.AsyncClient(timeout=timeout, trust_env=False) as client,
+        ):
+            response = await client.post(url, json=body, headers=headers)
+            if (
+                provider == "gemini"
+                and response.status_code == 503
+                and "Retry-After" not in response.headers
+            ):
+                await asyncio.sleep(1)
+                response = await client.post(url, json=body, headers=headers)
         response.raise_for_status()
     except httpx.HTTPStatusError as error:
         raise HTTPException(503, detail=provider_error(error.response)) from None
-    except httpx.TimeoutException:
+    except (httpx.TimeoutException, TimeoutError):
         raise HTTPException(503, detail="LLM_TIMEOUT") from None
     except httpx.HTTPError:
         raise HTTPException(503, detail="LLM_UNAVAILABLE") from None
