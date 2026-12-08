@@ -1,0 +1,96 @@
+{
+  "priceSeriesId": "hdhhi-2024-toss-v1",
+  "symbol": "329180",
+  "label": "HD현대중공업 · 2024년 과거 시장 체험",
+  "dataKind": "historical-market",
+  "provider": "토스증권 Open API",
+  "sourceUrl": "https://developers.tossinvest.com/docs/market-data",
+  "collectedAt": "2026-12-08T09:06:33.675864Z",
+  "usageScope": "project",
+  "currency": "KRW",
+  "adjustment": "unadjusted",
+  "sampling": "last-observed-daily-close",
+  "corporateActions": "not-modeled",
+  "historicalStartMonth": "2024-01",
+  "historicalEndMonth": "2024-12",
+  "lastMonth": 11,
+  "costs": {
+    "feeBps": 0,
+    "sellTaxBps": 0
+  },
+  "prices": [
+    {
+      "month": 0,
+      "price": 114100,
+      "tradable": true,
+      "observedOn": "2024-01-31"
+    },
+    {
+      "month": 1,
+      "price": 117900,
+      "tradable": true,
+      "observedOn": "2024-02-29"
+    },
+    {
+      "month": 2,
+      "price": 118000,
+      "tradable": true,
+      "observedOn": "2024-03-29"
+    },
+    {
+      "month": 3,
+      "price": 137700,
+      "tradable": true,
+      "observedOn": "2024-04-30"
+    },
+    {
+      "month": 4,
+      "price": 128700,
+      "tradable": true,
+      "observedOn": "2024-05-31"
+    },
+    {
+      "month": 5,
+      "price": 155700,
+      "tradable": true,
+      "observedOn": "2024-06-28"
+    },
+    {
+      "month": 6,
+      "price": 211000,
+      "tradable": true,
+      "observedOn": "2024-07-31"
+    },
+    {
+      "month": 7,
+      "price": 193800,
+      "tradable": true,
+      "observedOn": "2024-08-30"
+    },
+    {
+      "month": 8,
+      "price": 184600,
+      "tradable": true,
+      "observedOn": "2024-09-30"
+    },
+    {
+      "month": 9,
+      "price": 182600,
+      "tradable": true,
+      "observedOn": "2024-10-31"
+    },
+    {
+      "month": 10,
+      "price": 220000,
+      "tradable": true,
+      "observedOn": "2024-11-29"
+    },
+    {
+      "month": 11,
+      "price": 287500,
+      "tradable": true,
+      "observedOn": "2024-12-30"
+    }
+  ],
+  "priceDataHash": "356cb9b064767f615b78c810029251c586090c65752ea569e16706a107a3d266"
+}

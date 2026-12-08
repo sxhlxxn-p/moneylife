@@ -1,0 +1,96 @@
+{
+  "priceSeriesId": "sk-2024-toss-v1",
+  "symbol": "034730",
+  "label": "SK · 2024년 과거 시장 체험",
+  "dataKind": "historical-market",
+  "provider": "토스증권 Open API",
+  "sourceUrl": "https://developers.tossinvest.com/docs/market-data",
+  "collectedAt": "2026-12-08T09:06:46.213162Z",
+  "usageScope": "project",
+  "currency": "KRW",
+  "adjustment": "unadjusted",
+  "sampling": "last-observed-daily-close",
+  "corporateActions": "not-modeled",
+  "historicalStartMonth": "2024-01",
+  "historicalEndMonth": "2024-12",
+  "lastMonth": 11,
+  "costs": {
+    "feeBps": 0,
+    "sellTaxBps": 0
+  },
+  "prices": [
+    {
+      "month": 0,
+      "price": 183500,
+      "tradable": true,
+      "observedOn": "2024-01-31"
+    },
+    {
+      "month": 1,
+      "price": 191800,
+      "tradable": true,
+      "observedOn": "2024-02-29"
+    },
+    {
+      "month": 2,
+      "price": 178600,
+      "tradable": true,
+      "observedOn": "2024-03-29"
+    },
+    {
+      "month": 3,
+      "price": 166000,
+      "tradable": true,
+      "observedOn": "2024-04-30"
+    },
+    {
+      "month": 4,
+      "price": 176200,
+      "tradable": true,
+      "observedOn": "2024-05-31"
+    },
+    {
+      "month": 5,
+      "price": 158300,
+      "tradable": true,
+      "observedOn": "2024-06-28"
+    },
+    {
+      "month": 6,
+      "price": 149900,
+      "tradable": true,
+      "observedOn": "2024-07-31"
+    },
+    {
+      "month": 7,
+      "price": 143200,
+      "tradable": true,
+      "observedOn": "2024-08-30"
+    },
+    {
+      "month": 8,
+      "price": 153200,
+      "tradable": true,
+      "observedOn": "2024-09-30"
+    },
+    {
+      "month": 9,
+      "price": 148200,
+      "tradable": true,
+      "observedOn": "2024-10-31"
+    },
+    {
+      "month": 10,
+      "price": 136600,
+      "tradable": true,
+      "observedOn": "2024-11-29"
+    },
+    {
+      "month": 11,
+      "price": 131500,
+      "tradable": true,
+      "observedOn": "2024-12-30"
+    }
+  ],
+  "priceDataHash": "b677eafc9898ec6c6f998e014112d6266cd26a4cec0af1c87c11891eddbd8001"
+}

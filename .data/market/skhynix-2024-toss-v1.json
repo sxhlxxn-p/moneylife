@@ -1,0 +1,96 @@
+{
+  "priceSeriesId": "skhynix-2024-toss-v1",
+  "symbol": "000660",
+  "label": "SK하이닉스 · 2024년 과거 시장 체험",
+  "dataKind": "historical-market",
+  "provider": "토스증권 Open API",
+  "sourceUrl": "https://developers.tossinvest.com/docs/market-data",
+  "collectedAt": "2026-12-08T09:06:26.613833Z",
+  "usageScope": "project",
+  "currency": "KRW",
+  "adjustment": "unadjusted",
+  "sampling": "last-observed-daily-close",
+  "corporateActions": "not-modeled",
+  "historicalStartMonth": "2024-01",
+  "historicalEndMonth": "2024-12",
+  "lastMonth": 11,
+  "costs": {
+    "feeBps": 0,
+    "sellTaxBps": 0
+  },
+  "prices": [
+    {
+      "month": 0,
+      "price": 134700,
+      "tradable": true,
+      "observedOn": "2024-01-31"
+    },
+    {
+      "month": 1,
+      "price": 156200,
+      "tradable": true,
+      "observedOn": "2024-02-29"
+    },
+    {
+      "month": 2,
+      "price": 183000,
+      "tradable": true,
+      "observedOn": "2024-03-29"
+    },
+    {
+      "month": 3,
+      "price": 174200,
+      "tradable": true,
+      "observedOn": "2024-04-30"
+    },
+    {
+      "month": 4,
+      "price": 189200,
+      "tradable": true,
+      "observedOn": "2024-05-31"
+    },
+    {
+      "month": 5,
+      "price": 236500,
+      "tradable": true,
+      "observedOn": "2024-06-28"
+    },
+    {
+      "month": 6,
+      "price": 194600,
+      "tradable": true,
+      "observedOn": "2024-07-31"
+    },
+    {
+      "month": 7,
+      "price": 173700,
+      "tradable": true,
+      "observedOn": "2024-08-30"
+    },
+    {
+      "month": 8,
+      "price": 174600,
+      "tradable": true,
+      "observedOn": "2024-09-30"
+    },
+    {
+      "month": 9,
+      "price": 186300,
+      "tradable": true,
+      "observedOn": "2024-10-31"
+    },
+    {
+      "month": 10,
+      "price": 159900,
+      "tradable": true,
+      "observedOn": "2024-11-29"
+    },
+    {
+      "month": 11,
+      "price": 173900,
+      "tradable": true,
+      "observedOn": "2024-12-30"
+    }
+  ],
+  "priceDataHash": "6230fb7e19d1596d31b12af980eb28cb03fb6dcc1ac49f8893b6dc92aa60b53e"
+}
