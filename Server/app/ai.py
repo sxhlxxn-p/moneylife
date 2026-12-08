@@ -14,10 +14,12 @@ from app.request_limits import limited_ai_owner
 from app import llm
 from app import ai_explanation
 from app.ai_changes import model_context, describe_changes
-from app.financial_conditions import build_candidate
+from app.financial_conditions import build_candidate, month_name, month_number
+from app.events import EVENTS
 from app.ai_schemas import (
     ApplyChange,
     ApplyResult,
+    Extraction,
     ParseChange,
     ProposalResponse,
     ProposalComparison,
@@ -130,7 +132,31 @@ async def parse_change(
     context = model_context(plan.state)
     if turns:
         context["clarificationTurns"] = turns
-    extraction = await llm.extract(original_message, context)
+    extraction_message = original_message
+    unresolved_start = False
+    if turns and turns[-1]["question"] == llm.START_MONTH_QUESTION:
+        answer = turns[-1]["answer"].strip().rstrip(".")
+        if answer == "독립한 다음 달부터":
+            independently_housed = 12 in plan.state["events"] and any(
+                entry["month"] == 12 and entry["text"] == EVENTS[12]["a"]
+                for entry in plan.state["logs"]
+            )
+            if independently_housed:
+                start = month_name(month_number(plan.state["startMonth"]) + 13)
+                extraction_message = llm.UNANCHORED_START.sub(
+                    f"{start}부터", original_message, count=1
+                )
+                context.pop("clarificationTurns", None)
+            else:
+                unresolved_start = True
+        elif not llm.MONTH_REFERENCE.search(answer):
+            unresolved_start = True
+    if unresolved_start:
+        extraction = Extraction(
+            status="needs_clarification", changes=[], question=llm.START_MONTH_QUESTION
+        )
+    else:
+        extraction = await llm.extract(extraction_message, context)
     common = {
         "basePlanId": plan.id,
         "message": original_message,

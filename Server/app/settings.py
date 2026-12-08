@@ -22,12 +22,13 @@ def load_llm_settings(path: Path = ENV_FILE):
 def configuration_status():
     provider = os.getenv("LLM_PROVIDER", "openai")
     key_name = PROVIDER_KEYS.get(provider, "OPENAI_API_KEY")
-    missing = [key for key in (key_name, "LLM_MODEL") if not os.getenv(key, "").strip()]
-    supported = provider in PROVIDER_KEYS
+    required = ("LLM_MODEL",) if provider == "ollama" else (key_name, "LLM_MODEL")
+    missing = [key for key in required if not os.getenv(key, "").strip()]
+    supported = provider in PROVIDER_KEYS or provider == "ollama"
     return {
         "configured": not missing and supported,
         "missing": missing,
         "providerSupported": supported,
-        "keyPresent": key_name not in missing,
+        "keyPresent": bool(os.getenv(key_name, "").strip()),
         "modelPresent": bool(os.getenv("LLM_MODEL", "").strip()),
     }

@@ -24,6 +24,62 @@ def intent(field='expense', operation='subtract', amount=200000, start='2027-12'
     return ChangeIntent(field=field, operation=operation, amount=amount, startMonth=start, endMonth=end)
 
 
+def test_ollama_uses_local_chat_without_api_key(monkeypatch):
+    monkeypatch.setenv('LLM_PROVIDER', 'ollama')
+    monkeypatch.setenv('LLM_MODEL', 'qwen3.5:4b')
+    monkeypatch.delenv('OPENAI_API_KEY', raising=False)
+    monkeypatch.delenv('GEMINI_API_KEY', raising=False)
+    real_client = httpx.AsyncClient
+
+    def handle(request):
+        assert request.url == 'http://127.0.0.1:11434/api/chat'
+        assert 'authorization' not in request.headers
+        assert json.loads(request.content)['format']['properties']['changes']['type'] == 'array'
+        content = Extraction(status='ready', changes=[intent()], question=None).model_dump_json()
+        return httpx.Response(200, json={
+            'done': True, 'done_reason': 'stop', 'message': {'content': content},
+        })
+
+    monkeypatch.setattr(llm.httpx, 'AsyncClient', lambda **kwargs: real_client(
+        transport=httpx.MockTransport(handle), **kwargs
+    ))
+    assert asyncio.run(llm.extract('다음 달부터 생활비를 20만 원 줄여줘', {})).changes == [intent()]
+
+
+@pytest.mark.parametrize('unresolved_answer', ['그때부터요', '독립한 다음 달부터'])
+def test_unanchored_start_requires_a_month_before_preview(client, payload, monkeypatch, unresolved_answer):
+    ready = Extraction(status='ready', changes=[intent()], question=None)
+
+    async def request_raw(message, context):
+        return {'text': ready.model_dump_json()}
+
+    monkeypatch.setattr(llm, 'request_raw', request_raw)
+    plan_id = client.post('/plans', json=payload).json()['id']
+    response = client.post('/ai/parse-change', json={
+        'planId': plan_id, 'message': '그때부터 생활비를 20만 원 줄여줘',
+    })
+    assert response.status_code == 200
+    result = response.json()
+    assert result['status'] == 'needs_clarification'
+    assert result['changes'] == []
+    assert result['proposalId'] is None
+    unresolved = client.post('/ai/parse-change', json={
+        'planId': plan_id, 'message': unresolved_answer,
+        'clarificationId': result['clarificationId'],
+    })
+    assert unresolved.status_code == 200
+    unresolved_result = unresolved.json()
+    assert unresolved_result['status'] == 'needs_clarification'
+    assert unresolved_result['proposalId'] is None
+    follow_up = client.post('/ai/parse-change', json={
+        'planId': plan_id, 'message': '2027년 12월부터',
+        'clarificationId': unresolved_result['clarificationId'],
+    })
+    assert follow_up.status_code == 200
+    assert follow_up.json()['status'] == 'ready'
+    assert follow_up.json()['changes'][0]['startMonth'] == '2027-12'
+
+
 def install_model(monkeypatch, changes=None, status='ready', question=None):
     async def fake(message, context):
         assert 'name' not in context
