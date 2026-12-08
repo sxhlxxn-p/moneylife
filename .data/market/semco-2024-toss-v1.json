@@ -1,0 +1,96 @@
+{
+  "priceSeriesId": "semco-2024-toss-v1",
+  "symbol": "009150",
+  "label": "삼성전기 · 2024년 과거 시장 체험",
+  "dataKind": "historical-market",
+  "provider": "토스증권 Open API",
+  "sourceUrl": "https://developers.tossinvest.com/docs/market-data",
+  "collectedAt": "2026-12-08T09:06:43.267056Z",
+  "usageScope": "project",
+  "currency": "KRW",
+  "adjustment": "unadjusted",
+  "sampling": "last-observed-daily-close",
+  "corporateActions": "not-modeled",
+  "historicalStartMonth": "2024-01",
+  "historicalEndMonth": "2024-12",
+  "lastMonth": 11,
+  "costs": {
+    "feeBps": 0,
+    "sellTaxBps": 0
+  },
+  "prices": [
+    {
+      "month": 0,
+      "price": 139600,
+      "tradable": true,
+      "observedOn": "2024-01-31"
+    },
+    {
+      "month": 1,
+      "price": 140000,
+      "tradable": true,
+      "observedOn": "2024-02-29"
+    },
+    {
+      "month": 2,
+      "price": 148700,
+      "tradable": true,
+      "observedOn": "2024-03-29"
+    },
+    {
+      "month": 3,
+      "price": 155900,
+      "tradable": true,
+      "observedOn": "2024-04-30"
+    },
+    {
+      "month": 4,
+      "price": 155000,
+      "tradable": true,
+      "observedOn": "2024-05-31"
+    },
+    {
+      "month": 5,
+      "price": 158000,
+      "tradable": true,
+      "observedOn": "2024-06-28"
+    },
+    {
+      "month": 6,
+      "price": 159600,
+      "tradable": true,
+      "observedOn": "2024-07-31"
+    },
+    {
+      "month": 7,
+      "price": 142800,
+      "tradable": true,
+      "observedOn": "2024-08-30"
+    },
+    {
+      "month": 8,
+      "price": 132500,
+      "tradable": true,
+      "observedOn": "2024-09-30"
+    },
+    {
+      "month": 9,
+      "price": 118400,
+      "tradable": true,
+      "observedOn": "2024-10-31"
+    },
+    {
+      "month": 10,
+      "price": 108000,
+      "tradable": true,
+      "observedOn": "2024-11-29"
+    },
+    {
+      "month": 11,
+      "price": 123800,
+      "tradable": true,
+      "observedOn": "2024-12-30"
+    }
+  ],
+  "priceDataHash": "31a86730568ba1431040ddffb90c7ba6dd692030ec209c888080129472bdfe9e"
+}

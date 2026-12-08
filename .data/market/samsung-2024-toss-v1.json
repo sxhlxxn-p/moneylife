@@ -1,0 +1,96 @@
+{
+  "priceSeriesId": "samsung-2024-toss-v1",
+  "symbol": "005930",
+  "label": "삼성전자 · 2024년 과거 시장 체험",
+  "dataKind": "historical-market",
+  "provider": "토스증권 Open API",
+  "sourceUrl": "https://developers.tossinvest.com/docs/market-data",
+  "collectedAt": "2026-11-23T12:56:06.982047Z",
+  "usageScope": "project",
+  "currency": "KRW",
+  "adjustment": "unadjusted",
+  "sampling": "last-observed-daily-close",
+  "corporateActions": "not-modeled",
+  "historicalStartMonth": "2024-01",
+  "historicalEndMonth": "2024-12",
+  "lastMonth": 11,
+  "costs": {
+    "feeBps": 0,
+    "sellTaxBps": 0
+  },
+  "prices": [
+    {
+      "month": 0,
+      "price": 72700,
+      "tradable": true,
+      "observedOn": "2024-01-31"
+    },
+    {
+      "month": 1,
+      "price": 73400,
+      "tradable": true,
+      "observedOn": "2024-02-29"
+    },
+    {
+      "month": 2,
+      "price": 82400,
+      "tradable": true,
+      "observedOn": "2024-03-29"
+    },
+    {
+      "month": 3,
+      "price": 77500,
+      "tradable": true,
+      "observedOn": "2024-04-30"
+    },
+    {
+      "month": 4,
+      "price": 73500,
+      "tradable": true,
+      "observedOn": "2024-05-31"
+    },
+    {
+      "month": 5,
+      "price": 81500,
+      "tradable": true,
+      "observedOn": "2024-06-28"
+    },
+    {
+      "month": 6,
+      "price": 83900,
+      "tradable": true,
+      "observedOn": "2024-07-31"
+    },
+    {
+      "month": 7,
+      "price": 74300,
+      "tradable": true,
+      "observedOn": "2024-08-30"
+    },
+    {
+      "month": 8,
+      "price": 61500,
+      "tradable": true,
+      "observedOn": "2024-09-30"
+    },
+    {
+      "month": 9,
+      "price": 59200,
+      "tradable": true,
+      "observedOn": "2024-10-31"
+    },
+    {
+      "month": 10,
+      "price": 54200,
+      "tradable": true,
+      "observedOn": "2024-11-29"
+    },
+    {
+      "month": 11,
+      "price": 53200,
+      "tradable": true,
+      "observedOn": "2024-12-30"
+    }
+  ],
+  "priceDataHash": "389e5318fdef4f7ca5dddf8668098cf22e2f0379a051ebcd5e8a6832d1cd4257"
+}

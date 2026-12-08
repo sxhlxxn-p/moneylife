@@ -13,5 +13,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .idea/
-.data/
+.data/*
+!.data/market/
 .build/
+/CODEX_CLI_CONTEXT.md
