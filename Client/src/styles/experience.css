@@ -850,17 +850,9 @@ body.is-playing .ml-page {
 .play-stage .ml-world-copy {
   top: 30px;
   left: 34px;
-  max-width: 46%;
 }
 .play-stage .ml-world-copy h2 {
-  font-size: clamp(23px, 2.5vw, 34px);
   line-height: 1.4;
-  max-width: 510px;
-  letter-spacing: -1.2px;
-}
-.play-stage .ml-world-copy p {
-  font-size: var(--ui-font-small);
-  max-width: 390px;
 }
 .play-stage .ml-chapter {
   font-size: 10px;
