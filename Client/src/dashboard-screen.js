@@ -167,9 +167,11 @@ function render() {
     current: path,
     stress: simulate(stressChanges(path)),
   });
-  renderGameplay(path);
+  const hasLifeStory =
+    typeof LifeJourney !== "undefined" && Boolean(LifeEventCatalog);
+  renderGameplay(path, hasLifeStory);
   if (typeof GameExperience !== "undefined") GameExperience.render(path);
-  if (typeof LifeJourney !== "undefined") LifeJourney.render(path);
+  if (hasLifeStory) LifeJourney.render(path);
   persist();
   renderEventRecovery();
   renderSaveRecovery();

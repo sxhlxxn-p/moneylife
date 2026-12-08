@@ -143,9 +143,20 @@ test('120개월의 다섯 선택과 세 장을 실제 서버에 연결해 끝까
       const scene=await page.locator('#overlay').getAttribute('data-scene');
       if(scene==='life-milestone')await page.locator('#life-chapter-continue').click();
       else if(scene==='event'){
-        const month=await page.evaluate(()=>JourneyStore.current.month);
+        const forecast=await page.evaluate(()=>{
+          const month=JourneyStore.current.month;
+          const rows=simulate([...JourneyStore.current.mods,...eventMods(month)]);
+          return {month, rows:rows.slice(month+1).map(({cash, saved, income, expense, short, total})=>
+            [cash, saved, income, expense, short, total].map(value=>Math.round(value*10000)))};
+        });
+        const saved=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/event-branches'));
         await page.locator('.eventoptions button').first().click();
-        await page.waitForFunction(m=>JourneyStore.current.events.has(m)&&!serverPlanBusy,month);
+        const response=await saved;
+        assert.equal(response.status(),201);
+        const result=await response.json();
+        assert.deepEqual(result.run.monthlyResults.slice(forecast.month+1)
+          .map(({cash, saved, income, expense, short, total})=>[cash,saved,income,expense,short,total]),forecast.rows);
+        await page.waitForFunction(m=>JourneyStore.current.events.has(m)&&!serverPlanBusy,forecast.month);
       }else assert.fail('Unexpected scene: '+scene);
     }else if(await page.locator('#game-choice-result').isVisible())
       await page.locator('#game-choice-result').getByRole('button', {name:'선택한 삶으로 한 달 살아보기', exact:true}).click();

@@ -579,13 +579,6 @@ const GameExperience = (() => {
           : month >= 8 && month <= 10
             ? "autumn"
             : "winter";
-    if (state.timer) {
-      $("game-story-title").textContent = "나의 일상이 쌓이고 있어요.";
-      $("game-story-body").textContent =
-        "매달 소득·지출·저축을 정산해요. 인생의 갈림길에서는 시간이 멈춰요.";
-    } else if (state.month === 0)
-      $("game-story-body").textContent =
-        "자동 진행을 누르면 한 달씩 시간이 흘러가요. 한 달만 직접 진행할 수도 있어요.";
     const last = document.querySelector(
       "#game-month-receipt > div:last-of-type strong",
     );

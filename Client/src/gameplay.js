@@ -99,7 +99,7 @@ function confirmJourneyStart(id) {
     applyFinance(start);
   };
 }
-function renderGameplay(path) {
+function renderGameplay(path, hasLifeStory = false) {
   $("game-choice-result").hidden = true;
   $("play-dialogue").hidden = false;
   $("ml-one-month").disabled = false;
@@ -111,44 +111,50 @@ function renderGameplay(path) {
   const due = EV[state.month] && !state.events.has(state.month);
   const hit = path.findIndex((point) => point.total >= state.start.target);
   const reached = row.total >= state.start.target;
-  const title = due
-    ? "인생의 갈림길에 도착했어요."
-    : state.month === 120
-      ? "10년의 여정, 어떤 미래를 만들었나요?"
-      : reached
-        ? "목표에 도착했어요! 다음 미래도 그려볼까요?"
-        : state.month === 0
-          ? "지금부터, 나의 첫 달."
-          : row.short > 0
-            ? "이번 달 생활비가 부족했어요."
-            : "한 달을 살아냈어요. 미래가 조금 달라졌어요.";
-  $("game-story-title").textContent = title;
-  $("game-story-body").textContent = due
-    ? "시간을 잠시 멈췄어요. 비용과 목표 시점을 확인하고 선택하세요."
-    : state.month === 0
-      ? "자동 진행으로 한 달씩 살아보거나, 한 달만 직접 진행할 수 있어요."
-      : `${dates(state.month)} · 지난달 대비 순자산 ${money(row.total - previous.total)}. ${reached ? "결과 비교에서 처음 계획과의 차이를 확인하세요." : hit < 0 ? "현재 조건으로는 10년 내 목표에 도달하지 못해요." : `현재 계획의 목표 도달 시점은 ${hit}개월차예요.`}`;
+  if (!hasLifeStory || due || state.month === 120) {
+    const title = due
+      ? "인생의 갈림길에 도착했어요."
+      : state.month === 120
+        ? "10년의 여정, 어떤 미래를 만들었나요?"
+        : reached
+          ? "목표에 도착했어요! 다음 미래도 그려볼까요?"
+          : state.month === 0
+            ? "지금부터, 나의 첫 달."
+            : row.short > 0
+              ? "이번 달 생활비가 부족했어요."
+              : "한 달을 살아냈어요. 미래가 조금 달라졌어요.";
+    $("game-story-title").textContent = title;
+    $("game-story-body").textContent = due
+      ? "시간을 잠시 멈췄어요. 비용과 목표 시점을 확인하고 선택하세요."
+      : state.month === 0
+        ? "자동 진행으로 한 달씩 살아보거나, 한 달만 직접 진행할 수 있어요."
+        : `${dates(state.month)} · 지난달 대비 순자산 ${money(row.total - previous.total)}. ${reached ? "결과 비교에서 처음 계획과의 차이를 확인하세요." : hit < 0 ? "현재 조건으로는 10년 내 목표에 도달하지 못해요." : `현재 계획의 목표 도달 시점은 ${hit}개월차예요.`}`;
+  }
   $("game-turn").textContent =
     state.month === 120
       ? "FINISH"
       : `MONTH ${String(state.month).padStart(2, "0")}`;
-  $("ml-game-chapter").textContent =
-    `${Math.min(5, 1 + Math.floor(state.month / 24))}장 · ${state.month < 12 ? "새로운 출발" : state.month < 48 ? "선택이 쌓이는 시간" : "나만의 미래"}`;
-  $("ml-world-title").textContent = due
-    ? EV[state.month].title
-    : reached
-      ? "작은 선택이 모여 목표에 도착했어요."
-      : state.month === 0
-        ? "이곳에서, 나의 미래가 시작돼요."
-        : row.short > 0
-          ? "잠깐, 내 지갑을 살펴볼 시간."
-          : state.month < 12
-            ? "나의 일상에 조금씩 쌓이는 미래."
-            : "선택이 쌓여, 나만의 삶이 됩니다.";
-  $("ml-world-desc").textContent =
-    state.month === 0
-      ? "월급을 받고, 생활비를 쓰고, 저축하는 매달. 그 사이 찾아올 선택들을 직접 경험해보세요."
-      : "같은 출발이어도 선택은 다른 미래로 이어집니다. 이번에는 어떤 길을 걸어볼까요?";
+  if (!hasLifeStory) {
+    $("ml-game-chapter").textContent =
+      `${Math.min(5, 1 + Math.floor(state.month / 24))}장 · ${state.month < 12 ? "새로운 출발" : state.month < 48 ? "선택이 쌓이는 시간" : "나만의 미래"}`;
+    $("ml-world-desc").textContent =
+      state.month === 0
+        ? "월급을 받고, 생활비를 쓰고, 저축하는 매달. 그 사이 찾아올 선택들을 직접 경험해보세요."
+        : "같은 출발이어도 선택은 다른 미래로 이어집니다. 이번에는 어떤 길을 걸어볼까요?";
+  }
+  if (!hasLifeStory || due || state.month === 120) {
+    $("ml-world-title").textContent = due
+      ? EV[state.month].title
+      : reached
+        ? "작은 선택이 모여 목표에 도착했어요."
+        : state.month === 0
+          ? "이곳에서, 나의 미래가 시작돼요."
+          : row.short > 0
+            ? "잠깐, 내 지갑을 살펴볼 시간."
+            : state.month < 12
+              ? "나의 일상에 조금씩 쌓이는 미래."
+              : "선택이 쌓여, 나만의 삶이 됩니다.";
+  }
   $("game-character").textContent = "";
   $("ml-event-status").textContent = due
     ? "지금, 당신의 선택"
