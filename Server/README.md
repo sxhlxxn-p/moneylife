@@ -40,12 +40,14 @@ Python 구문·미정의 이름·포맷 검사, Node 단위 검사와 Server/tes
 
 ## 수정 경계
 
-- 요청·응답은 `plans.py`, `session_api.py`, `paper.py`, `ai.py`, 뉴스·비교 API 파일에서 연결한다.
+- 요청·응답은 `plans.py`, `plan_saves.py`, `events.py`, `simulations.py`, `session_api.py`, `paper.py`, `ai.py`, `toss_status.py`, 뉴스·비교·설명 API 파일에서 연결한다.
 - 공통 인증은 `sessions.py`, 금융 계획 조회는 `plan_store.py`, 투자 사본·Run 저장은 `paper_store.py`를 사용한다.
 - 조건 적용은 `financial_conditions.py`·`condition_schemas.py`가 담당한다. 수동 투자 조건을 바꾸기 위해 AI 전용 코드를 수정하지 않는다.
 - 금융 계산은 Engine을 호출한다. 서버의 엔진 출력 검증과 소유권 검사를 제거하지 않는다.
 - DB 변경은 `models.py`와 Alembic migration에 반영한다. 배포 API 시작 시 임의로 테이블을 생성하지 않는다.
 
-외부 LLM과 토스의 실제 연결은 별도 설정·검증 대상이다. 미설정 모델을 가짜 모델로 자동 대체하지 않는다. [LLM 안내](../docs/llm-evaluation.md), [시장 데이터 안내](../docs/market-demo.md), [공통 계약](../Shared/README.md)을 참고한다.
+## LLM 및 시세 연동
 
-토스 연동은 인증·일봉 조회만 허용하며 실주문 API를 제공하지 않는다. 운영자 전용 `GET /integrations/toss/status`는 `TOSS_OPERATOR_KEY`(32자 이상)와 `X-Moneylife-Operator-Key` 헤더로 보호한다. 상태 조회는 토스 호출 없이 마지막 검사 결과만 반환한다. 로컬 실연동 확인과 가격 자료 등록·이용 조건 검증을 구분한다.
+- LLM 제공자는 `openai`(기본값), `gemini`, `ollama`(로컬 `http://127.0.0.1:11434/api/chat`)를 지원한다. `Server/.env`의 `LLM_PROVIDER`·`LLM_MODEL`과 해당 API 키(`ollama`는 불필요)로 설정하며, 미설정 모델을 가짜 모델로 자동 대체하지 않는다. 상세 평가·설정은 `Server/.env.example`과 [LLM 안내](../docs/llm-evaluation.md)를 참고한다.
+- 모의투자 시세 목록(`GET /market/series`)은 가상 예시 데이터(`synthetic-monthly-v1`) 1건과 저장소에 포함된 2024년 KOSPI 30종목 월별 종가 스냅샷(`.data/market/*-2024-toss-v1.json`)을 함께 제공한다.
+- 토스 연동은 토큰 발급(`POST /oauth2/token`)과 일봉 조회(`GET /api/v1/candles`)만 허용하며 실주문 API를 제공하지 않는다. 운영자 전용 `GET /integrations/toss/status`는 `TOSS_OPERATOR_KEY`(32자 이상)와 `X-Moneylife-Operator-Key` 헤더로 보호한다. 상태 조회는 토스 호출 없이 마지막 검사 결과만 반환한다. [시장 데이터 안내](../docs/market-demo.md), [공통 계약](../Shared/README.md).

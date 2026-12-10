@@ -1,13 +1,13 @@
 # MoneyLife API 엔드포인트 명세서
 
-이 문서는 FastAPI `/openapi.json`을 기준으로 작성했다. 경로·HTTP 메서드·매개변수·요청/응답 자료형·선언된 상태 코드와 79개 구성 스키마를 포함한다. 쿠키·동작·추가 검증·런타임 오류는 서버 코드에서 확인한 보충 사항이다.
+이 문서는 FastAPI `/openapi.json`을 기준으로 작성했다. 경로·HTTP 메서드·매개변수·요청/응답 자료형·선언된 상태 코드와 80개 구성 스키마를 포함한다. 쿠키·동작·추가 검증·런타임 오류는 서버 코드에서 확인한 보충 사항이다.
 
-| 항목                        | 값                                                                       |
-| --------------------------- | ------------------------------------------------------------------------ |
-| 작성 기준일                 | 2026-11-23 (KST)                                                         |
-| 기준                        | `12775c2` 기반 명세 + 토스 읽기 전용 연동 상태 API 추가                  |
-| API / OpenAPI 버전          | `0.1.0` / `3.1.0`                                                        |
-| 문서 범위                   | 28개 경로, 34개 HTTP 작업, 79개 구성 스키마                              |
+| 항목                        | 값                                                                                 |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| 작성 기준일                 | 2026-12-10 (KST)                                                                   |
+| 기준                        | `62e193b` (독립 전 조회·AI 비교 미리보기·로컬 Ollama·시작 월 재질문·KOSPI 30종목 반영) |
+| API / OpenAPI 버전          | `0.1.0` / `3.1.0`                                                                  |
+| 문서 범위                   | 30개 경로, 36개 HTTP 작업, 80개 구성 스키마                                        |
 | 로컬 API Base URL           | `http://localhost:3000`                                                  |
 | 로컬 화면의 프록시 Base URL | `http://localhost:5173/api`                                              |
 | Swagger UI                  | [http://localhost:3000/docs](http://localhost:3000/docs)                 |
@@ -52,7 +52,7 @@
 
 - 소유권 보호 경로와 세션 갱신은 GET/HEAD 이외 요청에 Origin 헤더가 있고 허용 목록에 없으면 `403 ORIGIN_NOT_ALLOWED`로 거부한다. Origin 헤더가 없으면 이 검사를 통과한다. 기본 `CLIENT_ORIGIN`은 `http://localhost:5173`이며 요청 서버 Origin도 허용한다.
 - 모든 응답에 서버가 발급한 `X-Request-ID`를 붙인다. 본문의 재시도용 `requestId`와 용도가 다르다.
-- AI 해석·AI 설명·투자 AI 설명 POST에는 기본 게스트당 60초에 12회, IP당 60회 제한을 적용한다. 세션 갱신은 IP당 60초에 30회다. 초과 시 `429 REQUEST_RATE_LIMITED`와 `Retry-After`(초)를 반환한다. AI 승인 API는 이 AI 할당량 의존성을 사용하지 않는다.
+- AI 경로(`/ai/parse-change`, `/ai/explain`, `/ai/proposals/{proposal_id}/comparison`, `/ai/proposals/{proposal_id}/apply`)와 투자 AI 설명 POST(`/paper-runs/{run_id}/explanation`)에는 기본 게스트당 60초에 12회, IP당 60회 제한을 적용한다. 세션 갱신은 IP당 60초에 30회다. 초과 시 `429 REQUEST_RATE_LIMITED`와 `Retry-After`(초)를 반환한다.
 - 금융·투자·뉴스 자원 응답은 `Cache-Control: no-store`를 사용한다. AI 설명 결과의 서버 내부 캐시는 별도다.
 
 ### 1.4 저장·재시도·분기 (코드 보충)
@@ -68,7 +68,7 @@
 - `GameState.events`는 중복 불가·현재 진행 월 이하이며, logs의 월도 진행 월 이하이다. 목표 이름은 공백만으로 입력할 수 없다.
 - `PaperConditionValues`는 한 항목 이상을 포함해야 하며 명시적 null은 거부한다. 조건 변경 전후가 같으면 409다.
 - 비교할 사본·뉴스 기록 ID는 서로 달라야 하며, 공통으로 완료한 시점을 넘어 비교할 수 없다.
-- 자연어 변경은 게임 현재 월 이후부터 120개월 범위에서만 적용한다. 금액·기간을 확정할 수 없으면 재질문하며, 재질문은 30분 만료·최대 3턴이다.
+- 자연어 변경은 게임 현재 월 이후부터 120개월 범위에서만 적용한다. 금액·기간을 확정할 수 없거나 문두의 모호한 시작 시점(“그때부터” 등)에 구체적 월 기준이 없으면 서버가 재질문하며(“독립한 다음 달부터”는 12개월차 독립 수락 기록이 있는 경우에만 다음 달로 해석), 재질문은 30분 만료·최대 3턴이다.
 - `GameState.goal` 미지정/null은 저장 응답에서 생략될 수 있다. changes·rateChanges·logs·events 생략 시 빈 배열을 사용한다.
 
 <a id="endpoint-index"></a>
@@ -83,34 +83,36 @@
 | 04   | `POST` | [`/plans/session/recover`](#operation-04)                          | 게스트 세션 갱신              |
 | 05   | `POST` | [`/plans`](#operation-05)                                          | 금융 계획 생성                |
 | 06   | `GET`  | [`/plans`](#operation-06)                                          | 금융 계획 목록                |
-| 07   | `GET`  | [`/plans/{plan_id}`](#operation-07)                                | 금융 계획 상세                |
-| 08   | `POST` | [`/plan-saves`](#operation-08)                                     | 재시도 가능한 금융 계획 저장  |
-| 09   | `POST` | [`/simulations`](#operation-09)                                    | 금융 계획 계산 및 결과 저장   |
-| 10   | `GET`  | [`/simulations`](#operation-10)                                    | 금융 계획의 계산 결과 목록    |
-| 11   | `GET`  | [`/simulations/{run_id}`](#operation-11)                           | 계산 결과 상세                |
-| 12   | `POST` | [`/ai/explain`](#operation-12)                                     | AI 변경 전후 결과 설명        |
-| 13   | `POST` | [`/ai/parse-change`](#operation-13)                                | 자연어 조건 변경안 추출       |
-| 14   | `POST` | [`/ai/proposals/{proposal_id}/apply`](#operation-14)               | AI 변경안 승인 및 적용        |
-| 15   | `GET`  | [`/market/series`](#operation-15)                                  | 등록 가격 자료 목록           |
-| 16   | `POST` | [`/paper-plans`](#operation-16)                                    | 모의투자 사본 생성            |
-| 17   | `GET`  | [`/paper-plans`](#operation-17)                                    | 모의투자 사본 목록            |
-| 18   | `GET`  | [`/paper-plans/{plan_id}`](#operation-18)                          | 모의투자 사본 상세            |
-| 19   | `GET`  | [`/paper-plans/{plan_id}/market`](#operation-19)                   | 진행 월까지의 가격 조회       |
-| 20   | `POST` | [`/paper-plans/{plan_id}/orders`](#operation-20)                   | 다음 달 모의 주문 예약        |
-| 21   | `POST` | [`/paper-plans/{plan_id}/advance`](#operation-21)                  | 모의투자 월 진행              |
-| 22   | `GET`  | [`/paper-runs/{run_id}`](#operation-22)                            | 모의투자 계산 결과 상세       |
-| 23   | `POST` | [`/paper-plans/{plan_id}/order-preview`](#operation-23)            | 모의 주문 영향 미리보기       |
-| 24   | `POST` | [`/paper-plans/{plan_id}/orders/{order_id}/cancel`](#operation-24) | 미체결 모의 주문 취소         |
-| 25   | `GET`  | [`/paper-plans/{plan_id}/conditions`](#operation-25)               | 모의투자 생활 조건 조회       |
-| 26   | `POST` | [`/paper-plans/{plan_id}/conditions`](#operation-26)               | 모의투자 생활 조건 변경       |
-| 27   | `POST` | [`/paper-comparisons`](#operation-27)                              | 저장된 모의투자 사본 비교     |
-| 28   | `GET`  | [`/paper-runs/{run_id}/explanation`](#operation-28)                | 모의투자 기본 설명            |
-| 29   | `POST` | [`/paper-runs/{run_id}/explanation`](#operation-29)                | 모의투자 AI 정렬 설명         |
-| 30   | `POST` | [`/paper-plans/{plan_id}/news-games`](#operation-30)               | 가상 뉴스 선택 결과 저장      |
-| 31   | `GET`  | [`/paper-plans/{plan_id}/news-games`](#operation-31)               | 모의투자의 뉴스 기록 목록     |
-| 32   | `GET`  | [`/news-games/{record_id}`](#operation-32)                         | 뉴스 기록 상세                |
-| 33   | `POST` | [`/news-game-comparisons`](#operation-33)                          | 저장된 뉴스 기록 비교         |
-| 34   | `GET`  | [`/integrations/toss/status`](#operation-34)                       | 운영자용 토스 읽기 전용 상태   |
+| 07   | `GET`  | [`/plans/{plan_id}/before-independence`](#operation-07)            | 독립 선택 직전 계획 조회      |
+| 08   | `GET`  | [`/plans/{plan_id}`](#operation-08)                                | 금융 계획 상세                |
+| 09   | `POST` | [`/plan-saves`](#operation-09)                                     | 재시도 가능한 금융 계획 저장  |
+| 10   | `POST` | [`/simulations`](#operation-10)                                    | 금융 계획 계산 및 결과 저장   |
+| 11   | `GET`  | [`/simulations`](#operation-11)                                    | 금융 계획의 계산 결과 목록    |
+| 12   | `GET`  | [`/simulations/{run_id}`](#operation-12)                           | 계산 결과 상세                |
+| 13   | `POST` | [`/ai/explain`](#operation-13)                                     | AI 변경 전후 결과 설명        |
+| 14   | `POST` | [`/ai/parse-change`](#operation-14)                                | 자연어 조건 변경안 추출       |
+| 15   | `GET`  | [`/ai/proposals/{proposal_id}/comparison`](#operation-15)          | AI 변경안 적용 전 비교 미리보기 |
+| 16   | `POST` | [`/ai/proposals/{proposal_id}/apply`](#operation-16)               | AI 변경안 승인 및 적용        |
+| 17   | `GET`  | [`/market/series`](#operation-17)                                  | 등록 가격 자료 목록           |
+| 18   | `POST` | [`/paper-plans`](#operation-18)                                    | 모의투자 사본 생성            |
+| 19   | `GET`  | [`/paper-plans`](#operation-19)                                    | 모의투자 사본 목록            |
+| 20   | `GET`  | [`/paper-plans/{plan_id}`](#operation-20)                          | 모의투자 사본 상세            |
+| 21   | `GET`  | [`/paper-plans/{plan_id}/market`](#operation-21)                   | 진행 월까지의 가격 조회       |
+| 22   | `POST` | [`/paper-plans/{plan_id}/orders`](#operation-22)                   | 다음 달 모의 주문 예약        |
+| 23   | `POST` | [`/paper-plans/{plan_id}/advance`](#operation-23)                  | 모의투자 월 진행              |
+| 24   | `GET`  | [`/paper-runs/{run_id}`](#operation-24)                            | 모의투자 계산 결과 상세       |
+| 25   | `POST` | [`/paper-plans/{plan_id}/order-preview`](#operation-25)            | 모의 주문 영향 미리보기       |
+| 26   | `POST` | [`/paper-plans/{plan_id}/orders/{order_id}/cancel`](#operation-26) | 미체결 모의 주문 취소         |
+| 27   | `GET`  | [`/paper-plans/{plan_id}/conditions`](#operation-27)               | 모의투자 생활 조건 조회       |
+| 28   | `POST` | [`/paper-plans/{plan_id}/conditions`](#operation-28)               | 모의투자 생활 조건 변경       |
+| 29   | `POST` | [`/paper-comparisons`](#operation-29)                              | 저장된 모의투자 사본 비교     |
+| 30   | `GET`  | [`/paper-runs/{run_id}/explanation`](#operation-30)                | 모의투자 기본 설명            |
+| 31   | `POST` | [`/paper-runs/{run_id}/explanation`](#operation-31)                | 모의투자 AI 정렬 설명         |
+| 32   | `POST` | [`/paper-plans/{plan_id}/news-games`](#operation-32)               | 가상 뉴스 선택 결과 저장      |
+| 33   | `GET`  | [`/paper-plans/{plan_id}/news-games`](#operation-33)               | 모의투자의 뉴스 기록 목록     |
+| 34   | `GET`  | [`/news-games/{record_id}`](#operation-34)                         | 뉴스 기록 상세                |
+| 35   | `POST` | [`/news-game-comparisons`](#operation-35)                          | 저장된 뉴스 기록 비교         |
+| 36   | `GET`  | [`/integrations/toss/status`](#operation-36)                       | 운영자용 토스 읽기 전용 상태   |
 
 <a id="endpoint-details"></a>
 
@@ -127,7 +129,7 @@
 - Swagger 태그: `system`
 - operationId: `health_health_get`
 - 접근: 공개 조회
-- 구현: [app/main.py](app/main.py) · `145`행
+- 구현: [app/main.py](app/main.py) · `147`행
 
 **동작:** 프로세스의 기본 응답을 확인한다. DB 연결 여부는 /health/db로 별도 확인한다.
 
@@ -156,7 +158,7 @@
 - Swagger 태그: `system`
 - operationId: `database_health_health_db_get`
 - 접근: 공개 조회
-- 구현: [app/main.py](app/main.py) · `157`행
+- 구현: [app/main.py](app/main.py) · `159`행
 
 **동작:** 현재 설정된 DB에 SELECT 1을 실행한다. Swagger summary에는 PostgreSQL로 표시되지만 로컬 SQLite도 지원하며 database 필드에 실제 종류를 반환한다.
 
@@ -366,7 +368,7 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 - 접근: 게스트 소유권
 - 구현: [app/plans.py](app/plans.py) · `46`행
 
-**동작:** 본인 계획을 createdAt 내림차순, id 내림차순으로 조회한다. 응답은 페이지 객체가 아닌 PlanSummary 배열이다.
+**동작:** 본인 계획을 createdAt 내림차순, id 내림차순으로 조회한다. 응답은 페이지 객체가 아닌 SavedPlanSummary 배열이다. 이벤트 분기 전·후 계획에는 `eventMonth`, `eventPhase`(`before`/`after`), `eventAccepted` 필드를 함께 반환하며, 설정되지 않은 선택 필드는 응답에서 생략한다(`response_model_exclude_unset=True`).
 
 **경로·쿼리 매개변수**
 
@@ -379,21 +381,51 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **OpenAPI 응답**
 
-| HTTP 상태 | 자료형                                             | Content-Type       | Swagger 설명        |
-| --------- | -------------------------------------------------- | ------------------ | ------------------- |
-| `200`     | array&lt;[PlanSummary](#schema-plansummary)&gt;    | `application/json` | Successful Response |
-| `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
+| HTTP 상태 | 자료형                                                       | Content-Type       | Swagger 설명        |
+| --------- | ------------------------------------------------------------ | ------------------ | ------------------- |
+| `200`     | array&lt;[SavedPlanSummary](#schema-savedplansummary)&gt;    | `application/json` | Successful Response |
+| `422`     | [HTTPValidationError](#schema-httpvalidationerror)           | `application/json` | Validation Error    |
 
 <a id="operation-07"></a>
 
-### 3.7 금융 계획 상세
+### 3.7 독립 선택 직전 계획 조회
+
+`GET /plans/{plan_id}/before-independence`
+
+- Swagger 태그: `plans`
+- operationId: `before_independence_plans__plan_id__before_independence_get`
+- 접근: 게스트 소유권
+- 구현: [app/plans.py](app/plans.py) · `82`행
+
+**동작:** 요청한 `plan_id`와 부모 계획 체인(`parent_plan_id` 재귀 조회)에서 12개월차(독립) `EventBranch` 기록을 찾아 선택 직전 원본 계획(`base_plan_id`)을 반환한다. 본인 소유가 아니거나 독립 선택 분기 이력이 없으면 404다.
+
+**경로·쿼리 매개변수**
+
+| 이름      | 위치 | 필수 | 자료형        | 기본값    | 제약 |
+| --------- | ---- | ---- | ------------- | --------- | ---- |
+| `plan_id` | path | 예   | string (uuid) | 명시 없음 | —    |
+
+**요청 본문:** 없음.
+
+**OpenAPI 응답**
+
+| HTTP 상태 | 자료형                                             | Content-Type       | Swagger 설명        |
+| --------- | -------------------------------------------------- | ------------------ | ------------------- |
+| `200`     | [PlanDetail](#schema-plandetail)                   | `application/json` | Successful Response |
+| `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
+
+**코드에 직접 선언된 오류:** `404 PLAN_NOT_FOUND`.
+
+<a id="operation-08"></a>
+
+### 3.8 금융 계획 상세
 
 `GET /plans/{plan_id}`
 
 - Swagger 태그: `plans`
 - operationId: `get_plan_plans__plan_id__get`
 - 접근: 게스트 소유권
-- 구현: [app/plans.py](app/plans.py) · `65`행
+- 구현: [app/plans.py](app/plans.py) · `114`행
 
 **동작:** 본인이 소유한 계획의 저장 입력을 조회한다. 없는 계획과 다른 소유자의 계획은 모두 404다.
 
@@ -412,9 +444,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `200`     | [PlanDetail](#schema-plandetail)                   | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-08"></a>
+<a id="operation-09"></a>
 
-### 3.8 재시도 가능한 금융 계획 저장
+### 3.9 재시도 가능한 금융 계획 저장
 
 `POST /plan-saves`
 
@@ -479,9 +511,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `201`     | [PlanDetail](#schema-plandetail)                   | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-09"></a>
+<a id="operation-10"></a>
 
-### 3.9 금융 계획 계산 및 결과 저장
+### 3.10 금융 계획 계산 및 결과 저장
 
 `POST /simulations`
 
@@ -519,9 +551,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `200`     | [RunDetail](#schema-rundetail)                     | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-10"></a>
+<a id="operation-11"></a>
 
-### 3.10 금융 계획의 계산 결과 목록
+### 3.11 금융 계획의 계산 결과 목록
 
 `GET /simulations`
 
@@ -548,9 +580,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `200`     | array&lt;[RunSummary](#schema-runsummary)&gt;      | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-11"></a>
+<a id="operation-12"></a>
 
-### 3.11 계산 결과 상세
+### 3.12 계산 결과 상세
 
 `GET /simulations/{run_id}`
 
@@ -578,16 +610,16 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 RUN_NOT_FOUND`.
 
-<a id="operation-12"></a>
+<a id="operation-13"></a>
 
-### 3.12 AI 변경 전후 결과 설명
+### 3.13 AI 변경 전후 결과 설명
 
 `POST /ai/explain`
 
 - Swagger 태그: `ai`
 - operationId: `explain_ai_explain_post`
 - 접근: 게스트 소유권 + AI 요청 제한
-- 구현: [app/ai.py](app/ai.py) · `38`행
+- 구현: [app/ai.py](app/ai.py) · `41`행
 
 **동작:** AI 적용으로 aiComparison이 저장된 본인 Run에만 사용할 수 있다. 서버가 확정한 사실 문장의 순서를 모델이 선택하며, 검증 실패·외부 모델 미설정 등에는 정형 설명을 반환한다. 일반 수동 Run은 422 COMPARISON_REQUIRED다.
 
@@ -616,18 +648,18 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 RUN_NOT_FOUND`, `422 COMPARISON_REQUIRED`.
 
-<a id="operation-13"></a>
+<a id="operation-14"></a>
 
-### 3.13 자연어 조건 변경안 추출
+### 3.14 자연어 조건 변경안 추출
 
 `POST /ai/parse-change`
 
 - Swagger 태그: `ai`
 - operationId: `parse_change_ai_parse_change_post`
 - 접근: 게스트 소유권 + AI 요청 제한
-- 구현: [app/ai.py](app/ai.py) · `101`행
+- 구현: [app/ai.py](app/ai.py) · `104`행
 
-**동작:** 본인 계획과 요청 문장을 외부 모델로 해석한다. 지원 항목은 income·expense·monthlySaving이며 set/add/subtract를 지원한다. 적용 기준은 게임 진행 월이다. 제안만 저장하며 계획 변경·계산은 승인 API에서 수행한다. clarificationId는 같은 계획의 재질문에 사용한다.
+**동작:** 본인 계획과 요청 문장을 설정된 LLM 제공자(`openai`, `gemini`, `ollama`)로 해석한다. 지원 항목은 income·expense·monthlySaving이며 set/add/subtract를 지원한다. 적용 기준은 게임 진행 월이다. 문두의 모호한 시작 시점(“그때부터” 등)에 구체적 월 기준이 없으면 서버가 적용 월을 재질문하며, 보충 답변이 “독립한 다음 달부터”일 때는 해당 여정에 12개월차 독립 수락 기록이 있는 경우에 한해 `startMonth + 13`으로 치환한다. 제안만 저장하며 계획 변경·계산은 승인 API에서 수행한다. clarificationId는 같은 계획의 재질문에 사용한다.
 
 **경로·쿼리 매개변수:** 없음.
 
@@ -657,16 +689,46 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 CLARIFICATION_NOT_FOUND`, `409 CLARIFICATION_PLAN_MISMATCH`, `410 CLARIFICATION_EXPIRED`, `422 CLARIFICATION_LIMIT`, `422 SIMULATION_FINISHED`.
 
-<a id="operation-14"></a>
+<a id="operation-15"></a>
 
-### 3.14 AI 변경안 승인 및 적용
+### 3.15 AI 변경안 적용 전 비교 미리보기
+
+`GET /ai/proposals/{proposal_id}/comparison`
+
+- Swagger 태그: `ai`
+- operationId: `preview_comparison_ai_proposals__proposal_id__comparison_get`
+- 접근: 게스트 소유권 + AI 요청 제한
+- 구현: [app/ai.py](app/ai.py) · `246`행
+
+**동작:** 아직 적용하지 않은 AI 변경안을 DB에 저장하지 않고 원본 계획과 후보 계획의 120개월 시뮬레이션 비교 지표 및 다음 달(`base.state.month + 1`) 예상 현금을 미리 계산해 반환한다. 만료(30분)된 변경안은 410을 반환한다.
+
+**경로·쿼리 매개변수**
+
+| 이름          | 위치 | 필수 | 자료형        | 기본값    | 제약 |
+| ------------- | ---- | ---- | ------------- | --------- | ---- |
+| `proposal_id` | path | 예   | string (uuid) | 명시 없음 | —    |
+
+**요청 본문:** 없음.
+
+**OpenAPI 응답**
+
+| HTTP 상태 | 자료형                                                 | Content-Type       | Swagger 설명        |
+| --------- | ------------------------------------------------------ | ------------------ | ------------------- |
+| `200`     | [ProposalComparison](#schema-proposalcomparison)       | `application/json` | Successful Response |
+| `422`     | [HTTPValidationError](#schema-httpvalidationerror)     | `application/json` | Validation Error    |
+
+**코드에 직접 선언된 오류:** `404 PROPOSAL_NOT_FOUND`, `410 PROPOSAL_EXPIRED`.
+
+<a id="operation-16"></a>
+
+### 3.16 AI 변경안 승인 및 적용
 
 `POST /ai/proposals/{proposal_id}/apply`
 
 - Swagger 태그: `ai`
 - operationId: `apply_change_ai_proposals__proposal_id__apply_post`
 - 접근: 게스트 소유권 + AI 요청 제한
-- 구현: [app/ai.py](app/ai.py) · `209`행
+- 구현: [app/ai.py](app/ai.py) · `272`행
 
 **동작:** confirmed=true로 명시적으로 승인한다. 원본·후보를 계산하고 새 Plan·Run·비교 결과를 저장한다. 이미 적용된 제안의 재호출은 저장된 적용 결과를 반환한다. 미적용 제안은 30분 후 만료된다.
 
@@ -699,9 +761,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 PROPOSAL_NOT_FOUND`, `410 PROPOSAL_EXPIRED`.
 
-<a id="operation-15"></a>
+<a id="operation-17"></a>
 
-### 3.15 등록 가격 자료 목록
+### 3.17 등록 가격 자료 목록
 
 `GET /market/series`
 
@@ -710,7 +772,7 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 - 접근: 공개 조회
 - 구현: [app/paper.py](app/paper.py) · `39`행
 
-**동작:** 등록된 가상·과거 가격 자료의 출처와 지원 기간을 조회한다. 전체 미래 가격은 반환하지 않는다. 토스 실시간 조회를 수행하는 공개 엔드포인트가 아니다.
+**동작:** 가상 예시 가격(`synthetic-monthly-v1`) 1건과 저장소에 등록된 2024년 KOSPI 30종목 과거 가격 자료(`.data/market/*-2024-toss-v1.json`)의 출처·지원 기간을 조회한다. 전체 미래 가격은 반환하지 않는다. 토스 실시간 조회를 수행하는 공개 엔드포인트가 아니다.
 
 **경로·쿼리 매개변수:** 없음.
 
@@ -722,9 +784,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | --------- | ------------------------------------------------- | ------------------ | ------------------- |
 | `200`     | array&lt;[MarketSource](#schema-marketsource)&gt; | `application/json` | Successful Response |
 
-<a id="operation-16"></a>
+<a id="operation-18"></a>
 
-### 3.16 모의투자 사본 생성
+### 3.18 모의투자 사본 생성
 
 `POST /paper-plans`
 
@@ -764,9 +826,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `409 SERIES_PERIOD_EXCEEDED`.
 
-<a id="operation-17"></a>
+<a id="operation-19"></a>
 
-### 3.17 모의투자 사본 목록
+### 3.19 모의투자 사본 목록
 
 `GET /paper-plans`
 
@@ -793,9 +855,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `200`     | array&lt;[PaperSummary](#schema-papersummary)&gt;  | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-18"></a>
+<a id="operation-20"></a>
 
-### 3.18 모의투자 사본 상세
+### 3.20 모의투자 사본 상세
 
 `GET /paper-plans/{plan_id}`
 
@@ -821,9 +883,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `200`     | [PaperDetail](#schema-paperdetail)                 | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-19"></a>
+<a id="operation-21"></a>
 
-### 3.19 진행 월까지의 가격 조회
+### 3.21 진행 월까지의 가격 조회
 
 `GET /paper-plans/{plan_id}/market`
 
@@ -851,9 +913,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `422 MARKET_QUERY_NOT_ALLOWED`.
 
-<a id="operation-20"></a>
+<a id="operation-22"></a>
 
-### 3.20 다음 달 모의 주문 예약
+### 3.22 다음 달 모의 주문 예약
 
 `POST /paper-plans/{plan_id}/orders`
 
@@ -895,9 +957,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `201`     | [PaperBundle](#schema-paperbundle)                 | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-21"></a>
+<a id="operation-23"></a>
 
-### 3.21 모의투자 월 진행
+### 3.23 모의투자 월 진행
 
 `POST /paper-plans/{plan_id}/advance`
 
@@ -939,9 +1001,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `409 SERIES_PERIOD_EXCEEDED`.
 
-<a id="operation-22"></a>
+<a id="operation-24"></a>
 
-### 3.22 모의투자 계산 결과 상세
+### 3.24 모의투자 계산 결과 상세
 
 `GET /paper-runs/{run_id}`
 
@@ -969,9 +1031,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 PAPER_RUN_NOT_FOUND`.
 
-<a id="operation-23"></a>
+<a id="operation-25"></a>
 
-### 3.23 모의 주문 영향 미리보기
+### 3.25 모의 주문 영향 미리보기
 
 `POST /paper-plans/{plan_id}/order-preview`
 
@@ -1013,9 +1075,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `422 ORDER_VALUE_TOO_LARGE`, `503 ENGINE_OUTPUT_INVALID`.
 
-<a id="operation-24"></a>
+<a id="operation-26"></a>
 
-### 3.24 미체결 모의 주문 취소
+### 3.26 미체결 모의 주문 취소
 
 `POST /paper-plans/{plan_id}/orders/{order_id}/cancel`
 
@@ -1056,9 +1118,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 ORDER_NOT_FOUND`, `409 ORDER_ALREADY_PROCESSED`.
 
-<a id="operation-25"></a>
+<a id="operation-27"></a>
 
-### 3.25 모의투자 생활 조건 조회
+### 3.27 모의투자 생활 조건 조회
 
 `GET /paper-plans/{plan_id}/conditions`
 
@@ -1084,9 +1146,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `200`     | [PaperConditionsDetail](#schema-paperconditionsdetail) | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror)     | `application/json` | Validation Error    |
 
-<a id="operation-26"></a>
+<a id="operation-28"></a>
 
-### 3.26 모의투자 생활 조건 변경
+### 3.28 모의투자 생활 조건 변경
 
 `POST /paper-plans/{plan_id}/conditions`
 
@@ -1130,9 +1192,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `409 CONDITIONS_UNCHANGED`, `409 SERIES_PERIOD_EXCEEDED`, `422 CONDITIONS_INVALID`.
 
-<a id="operation-27"></a>
+<a id="operation-29"></a>
 
-### 3.27 저장된 모의투자 사본 비교
+### 3.29 저장된 모의투자 사본 비교
 
 `POST /paper-comparisons`
 
@@ -1172,9 +1234,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `409 COMPARISON_FUTURE_MONTH`, `409 COMPARISON_INCOMPATIBLE`, `503 COMPARISON_INPUT_INVALID`.
 
-<a id="operation-28"></a>
+<a id="operation-30"></a>
 
-### 3.28 모의투자 기본 설명
+### 3.30 모의투자 기본 설명
 
 `GET /paper-runs/{run_id}/explanation`
 
@@ -1200,9 +1262,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `200`     | [PaperExplainDetail](#schema-paperexplaindetail)   | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-29"></a>
+<a id="operation-31"></a>
 
-### 3.29 모의투자 AI 정렬 설명
+### 3.31 모의투자 AI 정렬 설명
 
 `POST /paper-runs/{run_id}/explanation`
 
@@ -1242,9 +1304,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 PAPER_RUN_NOT_FOUND`.
 
-<a id="operation-30"></a>
+<a id="operation-32"></a>
 
-### 3.30 가상 뉴스 선택 결과 저장
+### 3.32 가상 뉴스 선택 결과 저장
 
 `POST /paper-plans/{plan_id}/news-games`
 
@@ -1286,9 +1348,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `503 ENGINE_OUTPUT_INVALID`, `503 NEWS_SOURCE_INVALID`.
 
-<a id="operation-31"></a>
+<a id="operation-33"></a>
 
-### 3.31 모의투자의 뉴스 기록 목록
+### 3.33 모의투자의 뉴스 기록 목록
 
 `GET /paper-plans/{plan_id}/news-games`
 
@@ -1316,9 +1378,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `200`     | array&lt;[Detail](#schema-detail)&gt;              | `application/json` | Successful Response |
 | `422`     | [HTTPValidationError](#schema-httpvalidationerror) | `application/json` | Validation Error    |
 
-<a id="operation-32"></a>
+<a id="operation-34"></a>
 
-### 3.32 뉴스 기록 상세
+### 3.34 뉴스 기록 상세
 
 `GET /news-games/{record_id}`
 
@@ -1346,9 +1408,9 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 NEWS_GAME_NOT_FOUND`.
 
-<a id="operation-33"></a>
+<a id="operation-35"></a>
 
-### 3.33 저장된 뉴스 기록 비교
+### 3.35 저장된 뉴스 기록 비교
 
 `POST /news-game-comparisons`
 
@@ -1389,13 +1451,13 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 
 **코드에 직접 선언된 오류:** `404 NEWS_GAME_NOT_FOUND`, `409 NEWS_COMPARISON_FUTURE_ROUND`, `409 NEWS_COMPARISON_INCOMPATIBLE`.
 
-<a id="operation-34"></a>
+<a id="operation-36"></a>
 
-### 3.34 운영자용 토스 읽기 전용 상태
+### 3.36 운영자용 토스 읽기 전용 상태
 
 `GET /integrations/toss/status`
 
-- 구현: [app/toss_status.py](app/toss_status.py), operationId: `status_integrations_toss_status_get`
+- 구현: [app/toss_status.py](app/toss_status.py) · `123`행, operationId: `status_integrations_toss_status_get`
 - 인증: `X-Moneylife-Operator-Key` 헤더. 서버 `TOSS_OPERATOR_KEY`(32자 이상)와 비교한다. 게스트 쿠키 인증과 별개이며 Swagger Authorize의 APIKeyHeader로 입력한다.
 - 요청 본문 없음. 외부 토스 호출·토큰 재발급·주문을 수행하지 않는다. `Cache-Control: no-store`.
 - `200`: [TossStatus](#schema-tossstatus). 등록 자료 수는 project 공개 과거 자료만 집계한다. `lastCheck`는 `check_market.py --live`가 저장한 과거 기록이며 현재 연결 보장이 아니다.
@@ -2254,22 +2316,6 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `month`         | integer                        | 예   | 명시 없음       | —    | 게임 시작 이후 진행 월 인덱스.                                  |
 | `state`         | [GameState](#schema-gamestate) | 예   | 명시 없음       | —    | 저장된 금융 상태 또는 뉴스 라운드 상태. 연결된 스키마를 따른다. |
 
-<a id="schema-plansummary"></a>
-
-### PlanSummary
-
-형식: object. 추가 필드 금지.
-
-| 필드            | 자료형                      | 필수 | 기본값(OpenAPI) | 제약 | 설명                                              |
-| --------------- | --------------------------- | ---- | --------------- | ---- | ------------------------------------------------- |
-| `id`            | string (uuid)               | 예   | 명시 없음       | —    | 자원 또는 항목 식별자. 모델별 형식·enum을 따른다. |
-| `name`          | string                      | 예   | 명시 없음       | —    | 이름. 계획·목표·초기 프로필 등 해당 객체 기준.    |
-| `parentPlanId`  | anyOf(string (uuid) / null) | 예   | 명시 없음       | —    | 부모 금융 Plan ID.                                |
-| `schemaVersion` | integer                     | 예   | 명시 없음       | —    | 입력 계약 버전.                                   |
-| `goalBasis`     | string                      | 예   | 명시 없음       | —    | 목표 달성 판단 기준.                              |
-| `createdAt`     | integer                     | 예   | 명시 없음       | —    | 생성 Unix timestamp(초).                          |
-| `month`         | integer                     | 예   | 명시 없음       | —    | 게임 시작 이후 진행 월 인덱스.                    |
-
 <a id="schema-position"></a>
 
 ### Position
@@ -2302,6 +2348,21 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `price`      | anyOf(integer / null)       | 예     | 명시 없음       | integer: 최솟값 `1.0`; 최댓값 `9007199254740991.0` | 주당 가격(원). null이면 확인 가능한 가격 없음. |
 | `tradable`   | boolean                     | 예     | 명시 없음       | —                                                  | 해당 월 거래 가능 여부.                        |
 | `observedOn` | anyOf(string (date) / null) | 아니요 | 명시 없음       | —                                                  | 실제 관측일(YYYY-MM-DD).                       |
+
+<a id="schema-proposalcomparison"></a>
+
+### ProposalComparison
+
+형식: object. 추가 필드 금지.
+
+| 필드                       | 자료형                | 필수 | 기본값(OpenAPI) | 제약                                      | 설명                                           |
+| -------------------------- | --------------------- | ---- | --------------- | ----------------------------------------- | ---------------------------------------------- |
+| `baseGoalMonth`            | anyOf(integer / null) | 예   | 명시 없음       | —                                         | 원본 계획의 최초 목표 도달 월(미달성 시 null). |
+| `candidateGoalMonth`       | anyOf(integer / null) | 예   | 명시 없음       | —                                         | 후보 계획의 최초 목표 도달 월(미달성 시 null). |
+| `finalAssetsDifference`    | integer               | 예   | 명시 없음       | —                                         | 120개월 말 순자산 차이(후보 − 원본, 원).       |
+| `shortageMonthsDifference` | integer               | 예   | 명시 없음       | —                                         | 생활비 부족 월 수 차이(후보 − 원본).           |
+| `nextMonthBaseCash`        | integer               | 예   | 명시 없음       | 최솟값 `0.0`; 최댓값 `9007199254740991.0` | 다음 달(`base.state.month + 1`) 원본 현금(원). |
+| `nextMonthCandidateCash`   | integer               | 예   | 명시 없음       | 최솟값 `0.0`; 최댓값 `9007199254740991.0` | 다음 달(`base.state.month + 1`) 후보 현금(원). |
 
 <a id="schema-proposalresponse"></a>
 
@@ -2490,6 +2551,25 @@ OpenAPI의 200 schema는 빈 객체(`{}`)라 필드가 정의되어 있지 않�
 | `savedMonth`     | integer                                                 | 예   | 명시 없음       | 최솟값 `0.0`; 최댓값 `120.0`         | 비교 대상 사본이 저장된 진행 월.               |
 | `summary`        | [InvestmentMetrics](#schema-investmentmetrics)          | 예   | 명시 없음       | —                                    | 계산 구간 요약.                                |
 | `monthlyResults` | array&lt;[InvestmentMonth](#schema-investmentmonth)&gt; | 예   | 명시 없음       | 최소 항목 수 `1`; 최대 항목 수 `121` | 월 0을 포함한 월별 결과 배열.                  |
+
+<a id="schema-savedplansummary"></a>
+
+### SavedPlanSummary
+
+형식: object. 추가 필드 금지.
+
+| 필드            | 자료형                      | 필수   | 기본값(OpenAPI) | 제약                           | 설명                                                    |
+| --------------- | --------------------------- | ------ | --------------- | ------------------------------ | ------------------------------------------------------- |
+| `id`            | string (uuid)               | 예     | 명시 없음       | —                              | 금융 Plan ID.                                           |
+| `name`          | string                      | 예     | 명시 없음       | —                              | 계획 이름.                                              |
+| `parentPlanId`  | anyOf(string (uuid) / null) | 예     | 명시 없음       | —                              | 부모 금융 Plan ID.                                      |
+| `schemaVersion` | integer                     | 예     | 명시 없음       | —                              | 입력 계약 버전.                                         |
+| `goalBasis`     | string                      | 예     | 명시 없음       | —                              | 목표 달성 판단 기준.                                    |
+| `createdAt`     | integer                     | 예     | 명시 없음       | —                              | 생성 Unix timestamp(초).                                |
+| `month`         | integer                     | 예     | 명시 없음       | —                              | 게임 시작 이후 진행 월 인덱스.                          |
+| `eventMonth`    | anyOf(integer / null)       | 아니요 | `null`          | —                              | 연결된 생애 이벤트 발생 월. 해당 없으면 응답에서 생략.  |
+| `eventPhase`    | anyOf(string / null)        | 아니요 | `null`          | 허용값 `["before","after"]`    | 생애 이벤트 선택 전(`before`)·후(`after`) 구분.         |
+| `eventAccepted` | anyOf(boolean / null)       | 아니요 | `null`          | —                              | 이벤트 수락 여부(`eventPhase="after"`일 때 포함).       |
 
 <a id="schema-selection"></a>
 
@@ -2701,8 +2781,8 @@ Invoke-RestMethod -Method Get -Uri "$apiBase/simulations/$($run.id)" -WebSession
 ### 6.2 연결 순서
 
 1. 기본 여정: plan-saves → simulations → 저장 결과 조회. 각 저장/계산 요청의 본문과 ID를 보관한다.
-2. 생애 이벤트: 현재 상태를 base로 전달해 event-branches → 반환된 plan/run으로 화면 전환. 원래 Plan ID는 유지한다.
-3. AI 변경: parse-change → 필요 시 같은 clarificationId로 보충 답변 → ready 변경안을 사용자에게 확인 → confirmed=true로 apply → 반환 Run으로 explain.
+2. 생애 이벤트: 현재 상태를 base로 전달해 event-branches → 반환된 plan/run으로 화면 전환. 원래 Plan ID는 유지하며, 독립 이후 다른 선택을 비교하려면 `/plans/{plan_id}/before-independence`로 12개월차 선택 직전 계획을 조회한다.
+3. AI 변경: parse-change → 필요 시 같은 clarificationId로 보충 답변 → ready 변경안을 사용자에게 확인(필요 시 `/ai/proposals/{proposal_id}/comparison`으로 적용 전 비교 미리보기) → confirmed=true로 apply → 반환 Run으로 explain.
 4. 모의투자: market/series → paper-plans 생성 → order-preview → 사용자 확인 후 orders → 반환된 새 사본으로 advance → 결과·기본 설명 조회.
 5. 투자 비교: 같은 출발점의 사본을 각각 원하는 월까지 진행 → paper-comparisons. 조회 시 사본을 자동 진행하지 않는다.
 6. 뉴스 게임: 출발 투자 사본의 news-games에 choices 저장 → 뉴스 기록 조회 → 동일 출발 기록끼리 news-game-comparisons.
@@ -2713,6 +2793,6 @@ Invoke-RestMethod -Method Get -Uri "$apiBase/simulations/$($run.id)" -WebSession
 
 - API 경로·모델을 변경하면 실행 중인 서버를 재시작하고 `/openapi.json`과 이 문서를 대조한다. 요청 필드·required·nullable·default·enum·제약·응답 코드를 함께 갱신한다.
 - 현재 Swagger의 일반 런타임 오류 응답, 쿠키 인증, 세션 갱신 200의 필드, 사용자 정의 validator 일부는 스키마에 완전히 선언되어 있지 않다. 이 문서의 코드 보충 부분도 해당 구현과 함께 갱신한다.
-- `/`의 Swagger 리다이렉트와 `/docs`·`/redoc`·`/openapi.json` 자체는 업무 API 33개에 포함하지 않았다.
+- `/`의 Swagger 리다이렉트와 `/docs`·`/redoc`·`/openapi.json` 자체는 36개 HTTP 작업에 포함하지 않았다.
 - 초기 제안 경로 `/comparisons`, `/plans/{id}/branches`, `/ai/compare-plans`는 현재 Swagger에 등록되어 있지 않아 엔드포인트 목록에 포함하지 않았다.
 - [서버 실행 안내](README.md) · [현재 구현 상태](../docs/project-status.md) · [서버 운영](../docs/backend-operations.md) · [배포](../docs/deployment.md) · [공통 계약](../Shared/README.md)
