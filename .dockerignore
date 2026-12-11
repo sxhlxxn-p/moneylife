@@ -1,6 +1,7 @@
 .git
 .venv
-.data
+.data/*
+!.data/market
 node_modules
 **/node_modules
 **/__pycache__

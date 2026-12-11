@@ -1,4 +1,3 @@
-import os
 import logging
 import time
 from uuid import uuid4
@@ -27,6 +26,7 @@ from app.paper_comparison import router as paper_comparison_router
 from app.paper_explanation_api import router as paper_explanation_router
 from app.news_games import router as news_games_router
 from app.news_comparison import router as news_comparison_router
+from app.settings import allowed_origins
 from app.toss_status import router as toss_status_router
 
 
@@ -68,10 +68,9 @@ app = FastAPI(
     ],
 )
 
-client_origin = os.getenv("CLIENT_ORIGIN", "http://localhost:5173")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[client_origin],
+    allow_origins=allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

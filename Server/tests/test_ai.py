@@ -230,6 +230,7 @@ def test_finished_simulation_cannot_create_future_change(client, payload, monkey
 
 
 def test_missing_credentials_do_not_silently_use_rules(client, payload, monkeypatch):
+    monkeypatch.setenv('LLM_PROVIDER', 'openai')
     monkeypatch.delenv('OPENAI_API_KEY', raising=False)
     monkeypatch.delenv('LLM_MODEL', raising=False)
     plan_id = client.post('/plans', json=payload).json()['id']

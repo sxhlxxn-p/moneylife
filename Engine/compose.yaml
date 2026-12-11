@@ -1,0 +1,25 @@
+services:
+  engine:
+    build:
+      context: ..
+      dockerfile: Engine/Dockerfile
+    image: ${ENGINE_IMAGE:-moneylife-engine:local}
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - backend
+
+networks:
+  backend:
+    internal: true

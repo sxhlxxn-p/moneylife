@@ -42,3 +42,25 @@ GitHub 검사에는 일반 회귀 검사 외에 두 작업이 포함된다.
 - 배포: 실제 배포 이미지 빌드, 격리된 PostgreSQL과 자체 서명 HTTPS 기동, Secure·HttpOnly 쿠키, Origin 차단, 서버 재시작, 백업을 별도 DB로 복원한 뒤 기존 계획·결과 조회, 브라우저 저장·계산 결과 표시.
 
 자체 서명 인증서 검사는 CI의 localhost에서만 인증서 검증을 생략한다. 공개 도메인의 인증서 갱신·DNS·운영 모니터링까지 검증하는 것은 아니다. 합격 여부는 해당 변경의 GitHub 검사 결과로 확인한다.
+
+## 파트별 모듈형 Docker Compose (AWS EKS 전환 대비)
+
+로컬에서 AWS EKS 배포 토폴로지(클라이언트·API·계산 엔진·마이그레이션·DB 분리)를 재현하려면 루트 `compose.yaml`을 사용한다. 루트 파일은 `include:`로 세 파트를 조합한다.
+
+- `Engine/compose.yaml`: 독립 Node.js 계산 서비스(`Engine/server.cjs`, HTTP `4000`, non-root). `Engine/src/` 순수 계산 로직은 변경하지 않는다.
+- `Server/compose.eks.yaml`: `db`(PostgreSQL 16) → `migrate`(Alembic 1회 Job) → `api`(FastAPI `8000`, non-root, `ENGINE_URL=http://engine:4000`). `.data/market` 스냅샷은 이미지에 포함된다.
+- `Client/compose.yaml`: non-root HTTP Nginx(`Client/Dockerfile` `eks-web` 타겟, 포트 `8080`, `/healthz`, `API_UPSTREAM` + 동적 `NGINX_RESOLVER`, `X-Forwarded-Proto` 보존).
+
+```bash
+docker compose --env-file .env.compose.example up -d --build
+```
+
+접속 주소는 `http://localhost:8080`이며, 로컬 HTTP 테스트에서는 `COOKIE_SECURE=false`를 사용한다.
+
+### AWS EKS 전환 시 매핑 포인트
+
+- **TLS / Ingress**: ALB Ingress Controller(ACM 인증서)가 HTTPS를 종료하고 `web:8080`(또는 `/api/*` → `api:8000` 직접 라우팅)으로 HTTP 전달. API에는 `COOKIE_SECURE=true`, `CLIENT_ORIGIN=https://<도메인>`(콤마로 다중 Origin 가능) 설정.
+- **내부 서비스 주소**: `ENGINE_URL=http://<engine-service>:4000`, `API_UPSTREAM=<api-service>:8000`, `NGINX_RESOLVER=<CoreDNS 주소>`, `OLLAMA_BASE_URL`은 모두 환경변수로 주입(코드 내 `localhost` 하드코딩 제거).
+- **DB·마이그레이션**: `db` 대신 AWS RDS PostgreSQL의 `DATABASE_URL`을 Secret으로 주입하고, `migrate`는 배포 전 Kubernetes `Job`으로 1회 실행한다.
+- **헬스체크**: `web`은 `/healthz`, `engine`은 `/health`, `api`는 liveness `/health`·readiness `/health/db`를 사용한다.
+

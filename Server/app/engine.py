@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 
 from fastapi import HTTPException
+import httpx
 from pydantic import ValidationError
 
 from app.schemas import EngineResult
@@ -17,7 +18,32 @@ ENGINE_TIMEOUT = 5
 slots = asyncio.Semaphore(4)
 
 
+def _remote_engine_url() -> str | None:
+    raw = os.getenv("ENGINE_URL", "").strip().rstrip("/")
+    if not raw:
+        return None
+    if not raw.startswith(("http://", "https://")):
+        raise HTTPException(status_code=503, detail="ENGINE_UNAVAILABLE")
+    return raw
+
+
+async def _run_remote_engine(base_url: str, payload: dict, max_output: int) -> bytes:
+    try:
+        async with httpx.AsyncClient(timeout=ENGINE_TIMEOUT, trust_env=False) as client:
+            response = await client.post(f"{base_url}/run", json=payload)
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=503, detail="ENGINE_TIMEOUT") from None
+    except httpx.HTTPError:
+        raise HTTPException(status_code=503, detail="ENGINE_UNAVAILABLE") from None
+    if response.status_code != 200 or len(response.content) > max_output:
+        raise HTTPException(status_code=503, detail="ENGINE_ERROR")
+    return response.content
+
+
 async def run_engine(payload: dict, max_output: int = 1_000_000) -> bytes:
+    remote = _remote_engine_url()
+    if remote is not None:
+        return await _run_remote_engine(remote, payload, max_output)
     node = shutil.which(os.getenv("NODE_BINARY", "node"))
     if not node or not RUNNER.is_file():
         raise HTTPException(status_code=503, detail="ENGINE_UNAVAILABLE")

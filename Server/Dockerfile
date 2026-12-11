@@ -24,6 +24,7 @@ COPY Server/scripts/maintain_database.py Server/scripts/sqlite_backup.py ./scrip
 COPY Engine /app/Engine
 COPY fixtures /app/fixtures
 COPY Shared/life-events.json /app/Shared/life-events.json
+COPY .data/market /app/.data/market
 RUN mkdir -p /app/.data && chown -R moneylife:moneylife /app/.data
 EXPOSE 8000
 

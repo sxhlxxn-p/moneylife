@@ -190,3 +190,28 @@ def test_live_diagnostic_makes_one_request_and_checks_semantic_result(monkeypatc
     assert result['liveAttempted']
     assert result['livePassed'] is passed
     assert ('error' in result) is not passed
+
+
+def test_ollama_uses_configurable_base_url_and_rejects_invalid_scheme(monkeypatch):
+    monkeypatch.setenv('LLM_PROVIDER', 'ollama')
+    monkeypatch.setenv('LLM_MODEL', 'qwen3.5:4b')
+    monkeypatch.setenv('OLLAMA_BASE_URL', 'http://ollama:11434/')
+    real_client = httpx.AsyncClient
+    urls = []
+
+    def handle(request):
+        urls.append(str(request.url))
+        return httpx.Response(200, json={
+            'done': True,
+            'done_reason': 'stop',
+            'message': {'content': '{"status":"unsupported","changes":[],"question":"미지원"}'},
+        })
+
+    monkeypatch.setattr(llm.httpx, 'AsyncClient', lambda **kwargs: real_client(transport=httpx.MockTransport(handle), **kwargs))
+    assert asyncio.run(llm.extract('주식 사줘', {})).status == 'unsupported'
+    assert urls == ['http://ollama:11434/api/chat']
+
+    monkeypatch.setenv('OLLAMA_BASE_URL', 'ftp://ollama:11434')
+    with pytest.raises(HTTPException) as err:
+        asyncio.run(llm.extract('주식 사줘', {}))
+    assert err.value.status_code == 503 and err.value.detail == 'LLM_UNAVAILABLE'

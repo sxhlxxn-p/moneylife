@@ -1,0 +1,81 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-moneylife}
+      POSTGRES_USER: ${POSTGRES_USER:-moneylife}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - eks_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks:
+      - backend
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: Server/Dockerfile
+      target: production
+    image: ${API_IMAGE:-moneylife-api:local}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      AUTO_MIGRATE: "false"
+    command:
+      - python
+      - scripts/maintain_database.py
+      - migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+
+  api:
+    build:
+      context: ..
+      dockerfile: Server/Dockerfile
+      target: production
+    image: ${API_IMAGE:-moneylife-api:local}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:?Set CLIENT_ORIGIN}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AUTO_MIGRATE: "false"
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
+      ENGINE_URL: ${ENGINE_URL:-http://engine:4000}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
+      LLM_MODEL: ${LLM_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434}
+      TOSS_OPERATOR_KEY: ${TOSS_OPERATOR_KEY:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/db')"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - backend
+      - frontend
+
+volumes:
+  eks_postgres_data:
+
+networks:
+  backend:
+    internal: true
+  frontend: {}

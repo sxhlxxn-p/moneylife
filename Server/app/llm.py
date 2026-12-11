@@ -137,7 +137,10 @@ async def call_response(
         headers = {"x-goog-api-key": key}
         body = gemini_body(body)
     elif provider == "ollama":
-        url = "http://127.0.0.1:11434/api/chat"
+        base = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").strip().rstrip("/")
+        if not base.startswith(("http://", "https://")):
+            raise HTTPException(503, detail="LLM_UNAVAILABLE")
+        url = f"{base}/api/chat"
         headers = {}
         body = ollama_body(body)
     started = time.perf_counter()

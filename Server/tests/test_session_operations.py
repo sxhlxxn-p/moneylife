@@ -148,3 +148,10 @@ def test_production_start_requires_database_url(monkeypatch):
     monkeypatch.setenv('AUTO_MIGRATE', 'false')
     with pytest.raises(RuntimeError, match='DATABASE_URL is required'):
         asyncio.run(database.prepare_database())
+
+
+def test_multiple_client_origins_allowed_and_unknown_rejected(client, payload, monkeypatch):
+    monkeypatch.setenv('CLIENT_ORIGIN', 'https://app.example.com/, http://localhost:8080')
+    assert client.post('/plans', json=payload, headers={'Origin': 'https://app.example.com'}).status_code == 201
+    assert client.post('/plans', json=payload, headers={'Origin': 'http://localhost:8080'}).status_code == 201
+    assert client.post('/plans', json=payload, headers={'Origin': 'https://evil.example'}).status_code == 403

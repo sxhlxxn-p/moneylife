@@ -1,0 +1,6 @@
+name: moneylife
+
+include:
+  - Engine/compose.yaml
+  - Server/compose.eks.yaml
+  - Client/compose.yaml

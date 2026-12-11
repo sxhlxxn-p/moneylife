@@ -10,6 +10,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_session
 from app.models import GuestSession
+from app.settings import allowed_origins
 
 COOKIE = "moneylife_guest"
 SESSION_SECONDS = 30 * 24 * 60 * 60
@@ -18,7 +19,7 @@ SESSION_SECONDS = 30 * 24 * 60 * 60
 def check_origin(request: Request):
     origin = request.headers.get("origin")
     allowed = {
-        os.getenv("CLIENT_ORIGIN", "http://localhost:5173"),
+        *allowed_origins(),
         str(request.base_url).rstrip("/"),
     }
     if request.method not in ("GET", "HEAD") and origin and origin not in allowed:

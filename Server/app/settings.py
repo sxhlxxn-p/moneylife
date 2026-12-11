@@ -6,8 +6,14 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 PROVIDER_KEYS = {"openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
-LLM_KEYS = ("LLM_PROVIDER", "LLM_MODEL", *PROVIDER_KEYS.values())
+LLM_KEYS = ("LLM_PROVIDER", "LLM_MODEL", *PROVIDER_KEYS.values(), "OLLAMA_BASE_URL")
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
+def allowed_origins() -> list[str]:
+    raw = os.getenv("CLIENT_ORIGIN", "http://localhost:5173")
+    origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+    return origins or ["http://localhost:5173"]
 
 
 def load_llm_settings(path: Path = ENV_FILE):

@@ -1,0 +1,29 @@
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: Client/Dockerfile
+      target: eks-web
+    image: ${WEB_IMAGE:-moneylife-web:local}
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-api:8000}
+      NGINX_RESOLVER: ${NGINX_RESOLVER:-127.0.0.11}
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/healthz
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - frontend
+
+networks:
+  frontend: {}
